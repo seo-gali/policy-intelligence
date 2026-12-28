@@ -1,0 +1,268 @@
+{
+  "cases": [
+    {
+      "tag": "30",
+      "id": 1,
+      "deadline": "30일간",
+      "facts": {
+        "quote": "## 제1조(보관) 담당자는 접속기록을 30일간 보관해야 한다.",
+        "method": "구조 규칙",
+        "modes": [
+          "의무"
+        ],
+        "markers": [
+          "해야"
+        ],
+        "actor": "담당자",
+        "action": "보관",
+        "object": "접속기록",
+        "scope": "",
+        "deadline": "30일간",
+        "approval": "",
+        "condition": "",
+        "exception": "",
+        "ambiguity": [],
+        "offset": 0
+      },
+      "found": 0,
+      "target": [],
+      "all_conflicts": 9
+    },
+    {
+      "tag": "45",
+      "id": 3,
+      "deadline": "45일간",
+      "facts": {
+        "quote": "## 제1조(보관) 담당자는 접속기록을 45일간 보관해야 한다.",
+        "method": "구조 규칙",
+        "modes": [
+          "의무"
+        ],
+        "markers": [
+          "해야"
+        ],
+        "actor": "담당자",
+        "action": "보관",
+        "object": "접속기록",
+        "scope": "",
+        "deadline": "45일간",
+        "approval": "",
+        "condition": "",
+        "exception": "",
+        "ambiguity": [],
+        "offset": 0
+      },
+      "found": 0,
+      "target": [],
+      "all_conflicts": 9
+    },
+    {
+      "tag": "46",
+      "id": 4,
+      "deadline": "46일간",
+      "facts": {
+        "quote": "## 제1조(보관) 담당자는 접속기록을 46일간 보관해야 한다.",
+        "method": "구조 규칙",
+        "modes": [
+          "의무"
+        ],
+        "markers": [
+          "해야"
+        ],
+        "actor": "담당자",
+        "action": "보관",
+        "object": "접속기록",
+        "scope": "",
+        "deadline": "46일간",
+        "approval": "",
+        "condition": "",
+        "exception": "",
+        "ambiguity": [],
+        "offset": 0
+      },
+      "found": 1,
+      "target": [
+        {
+          "id": "8199e36072ae4667519aa5b1",
+          "group": "충돌",
+          "title": "보관·삭제 의무 충돌",
+          "reason": "상하위 규정 · 접속기록 보관 · 보관 46일간 · 삭제 45일 이내 · 같은 시점부터 계산하는 의무인지 확인하세요.",
+          "evidence": [
+            {
+              "doc": 2,
+              "title": "자료 매뉴얼",
+              "version": "v1",
+              "source": "manual.txt",
+              "clause": 6,
+              "no": "제7조",
+              "location": "행 7",
+              "quote": "제7조(파기) 담당자는 접속기록을 45일 이내 삭제해야 한다.",
+              "start": 196,
+              "end": 230
+            },
+            {
+              "doc": 4,
+              "title": "자료 관리 규정",
+              "version": "실험-46",
+              "source": "policy-46.md",
+              "clause": 1,
+              "no": "제1조",
+              "location": "행 2",
+              "quote": "## 제1조(보관) 담당자는 접속기록을 46일간 보관해야 한다.",
+              "start": 11,
+              "end": 46
+            }
+          ],
+          "method": "구조 규칙",
+          "limit": "문장 패턴과 대상·행위 비교입니다. 생략된 주어, 동의어, 위임 범위와 조문 참조를 놓칠 수 있습니다.",
+          "law_ids": [],
+          "status": "미검토",
+          "history": [],
+          "level": "상하위 규정"
+        }
+      ],
+      "all_conflicts": 10
+    },
+    {
+      "tag": "90",
+      "id": 5,
+      "deadline": "90일간",
+      "facts": {
+        "quote": "## 제1조(보관) 담당자는 접속기록을 90일간 보관해야 한다.",
+        "method": "구조 규칙",
+        "modes": [
+          "의무"
+        ],
+        "markers": [
+          "해야"
+        ],
+        "actor": "담당자",
+        "action": "보관",
+        "object": "접속기록",
+        "scope": "",
+        "deadline": "90일간",
+        "approval": "",
+        "condition": "",
+        "exception": "",
+        "ambiguity": [],
+        "offset": 0
+      },
+      "found": 1,
+      "target": [
+        {
+          "id": "a8469847ff03c6476ede273e",
+          "group": "충돌",
+          "title": "보관·삭제 의무 충돌",
+          "reason": "상하위 규정 · 접속기록 보관 · 보관 90일간 · 삭제 45일 이내 · 같은 시점부터 계산하는 의무인지 확인하세요.",
+          "evidence": [
+            {
+              "doc": 2,
+              "title": "자료 매뉴얼",
+              "version": "v1",
+              "source": "manual.txt",
+              "clause": 6,
+              "no": "제7조",
+              "location": "행 7",
+              "quote": "제7조(파기) 담당자는 접속기록을 45일 이내 삭제해야 한다.",
+              "start": 196,
+              "end": 230
+            },
+            {
+              "doc": 5,
+              "title": "자료 관리 규정",
+              "version": "실험-90",
+              "source": "policy-90.md",
+              "clause": 1,
+              "no": "제1조",
+              "location": "행 2",
+              "quote": "## 제1조(보관) 담당자는 접속기록을 90일간 보관해야 한다.",
+              "start": 11,
+              "end": 46
+            }
+          ],
+          "method": "구조 규칙",
+          "limit": "문장 패턴과 대상·행위 비교입니다. 생략된 주어, 동의어, 위임 범위와 조문 참조를 놓칠 수 있습니다.",
+          "law_ids": [],
+          "status": "미검토",
+          "history": [],
+          "level": "상하위 규정"
+        }
+      ],
+      "all_conflicts": 10
+    },
+    {
+      "tag": "months",
+      "id": 6,
+      "deadline": "3개월간",
+      "facts": {
+        "quote": "## 제1조(보관) 담당자는 접속기록을 3개월간 보관해야 한다.",
+        "method": "구조 규칙",
+        "modes": [
+          "의무"
+        ],
+        "markers": [
+          "해야"
+        ],
+        "actor": "담당자",
+        "action": "보관",
+        "object": "접속기록",
+        "scope": "",
+        "deadline": "3개월간",
+        "approval": "",
+        "condition": "",
+        "exception": "",
+        "ambiguity": [],
+        "offset": 0
+      },
+      "found": 0,
+      "target": [],
+      "all_conflicts": 9
+    }
+  ],
+  "calls": [
+    [
+      "add",
+      0
+    ],
+    [
+      "add",
+      0
+    ],
+    [
+      "view",
+      0
+    ],
+    [
+      "add",
+      0
+    ],
+    [
+      "view",
+      0
+    ],
+    [
+      "add",
+      0
+    ],
+    [
+      "view",
+      0
+    ],
+    [
+      "add",
+      0
+    ],
+    [
+      "view",
+      0
+    ],
+    [
+      "add",
+      0
+    ],
+    [
+      "view",
+      0
+    ]
+  ]
+}

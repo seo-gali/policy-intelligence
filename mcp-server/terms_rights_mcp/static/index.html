@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>문서 관리 · Policy Intelligence</title>
+  <meta name="description" content="정책 문서를 등록하고 조항의 권리와 의무, 규정 충돌, 개정 영향을 원문과 함께 검토합니다.">
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brandline">
+      <a class="brand" href="#docs" aria-label="Policy Intelligence 문서 관리"><img src="/mark.svg" width="38" height="38" alt=""><span>Policy<br>Intelligence</span></a>
+      <button type="button" id="closeMenu" aria-label="메뉴 닫기">×</button>
+    </div>
+    <nav aria-label="작업 메뉴" id="nav"></nav>
+    <div class="sidefoot"><span class="live"></span> 로컬 워크스페이스<small>이 PC에 원본과 이력 저장</small></div>
+  </aside>
+  <dialog id="mobileMenu" aria-label="모바일 메뉴"></dialog>
+  <div class="workspace">
+    <header>
+      <button id="menu" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mobileMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <a class="compact-brand" href="#docs" aria-label="Policy Intelligence 문서 관리"><img src="/mark.svg" width="30" height="30" alt=""></a>
+      <div id="crumb"></div>
+      <div class="header-tools">
+        <a id="page-help" href="#guide"></a>
+        <details id="export"><summary>보고서 내보내기</summary><div id="downloads"></div></details>
+      </div>
+    </header>
+    <main id="main" aria-live="polite">저장소를 불러오는 중…</main>
+    <footer class="site-foot">
+      <a href="#docs">© <span id="year"></span> Policy Intelligence</a>
+      <div><a href="#guide-start">첫 사용 실습</a><a href="#guide-methods">분석 기준</a><a href="#guide-ops">보관 및 문제 해결</a></div>
+    </footer>
+  </div>
+  <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+  <template id="handbook">
+    <article id="guide" class="manual" lang="ko">
+      <div class="manual-intro">
+        <div>
+          <div class="manual-kicker">Policy Intelligence　/　사용 안내서</div>
+          <h1>규정이 바뀌면 어떤 업무를 <br>다시 확인해야 할까요?</h1>
+          <p>한 부서가 보관 기간을 늘려도 다른 부서의 삭제 절차는 그대로 남을 수 있습니다. 두 문서에서 근거를 찾고, 실제로 충돌하는지 판단하고, 그 이유를 기록하는 방법을 알아보세요.</p>
+          <a class="manual-cta" href="#guide-start">첫 검토 따라 하기 →</a>
+        </div>
+        <figure class="days">
+          <figcaption>개정 전후 · 가상 접속기록</figcaption>
+          <div><span>기존 보관</span><i></i><b>30일</b></div>
+          <div><span>삭제 시한</span><i></i><b>45일</b></div>
+          <div><span>개정 보관</span><i></i><b>90일</b></div>
+          <p>두 기한을 같은 날부터 계산하나요?</p>
+        </figure>
+      </div>
+      <div class="manual-toc" role="navigation" aria-label="안내서 목차">
+        <a href="#guide-why">01　도입 목적</a><a href="#guide-start">02　첫 사용 실습</a>
+        <a href="#guide-menus">03　화면별 사용법</a><a href="#guide-cases">04　업무별 사례</a>
+        <a href="#guide-methods">05　결과 해석</a><a href="#guide-arch">06　시스템 구성도</a>
+        <a href="#guide-flow">07　분석 흐름도</a><a href="#guide-ops">08　설치와 문제 해결</a>
+      </div>
+      <section id="guide-why">
+        <h2><span>01</span> 왜 만들었나요?</h2>
+        <p>계약 담당자는 고객에게 약속한 기한을, 운영 담당자는 매뉴얼에 정한 기한을 봅니다. 어느 문서가 언제 바뀌었는지 따로 관리하면 같은 업무에 서로 다른 기준을 적용할 수 있습니다. Policy Intelligence는 양쪽 조항과 버전을 한곳에 모아 담당자가 개정할 문서와 확인할 업무를 찾도록 돕습니다.</p>
+        <div class="manual-grid">
+          <div><h3>문서 한 개</h3><p>누가 무엇을 언제까지 해야 하나요? 기한이 “신속히”로만 적혔거나 책임 주체가 빠졌는지 확인합니다.</p></div>
+          <div><h3>문서 여러 개</h3><p>같은 업무에 금지와 허용이 함께 있나요? 적용 대상과 예외 조건을 먼저 대조합니다.</p></div>
+          <div><h3>같은 문서의 두 버전</h3><p>무엇이 달라졌나요? 바뀐 의무와 연결된 업무 절차, 다른 규정의 참조를 확인합니다.</p></div>
+        </div>
+        <p class="manual-note"><b>결정은 담당자가 합니다.</b> 자동 분석은 검토할 후보를 찾습니다. 검토를 저장해도 원본 문서나 실제 삭제 일정, 승인 절차는 바뀌지 않습니다.</p>
+      </section>
+      <section id="guide-start">
+        <h2><span>02</span> 가상 문서로 첫 검토 따라 하기</h2>
+        <p>가상의 자료 관리 규정과 매뉴얼을 사용합니다. 실습을 마치면 어느 조항을 점검해야 하는지, 판단을 뒷받침하는 원문은 어디에 있는지 보고서에서 확인할 수 있습니다.</p>
+        <h3>1. 실습용 저장소를 엽니다</h3>
+        <p>처음 설치한다면 <a href="#guide-ops">설치 안내</a>를 먼저 확인하세요. 기존 업무 데이터와 섞이지 않도록 <code>mcp-server</code> 폴더에서 새 PowerShell 창으로 아래 명령을 실행한 뒤 <a href="http://127.0.0.1:8766/" target="_blank" rel="noopener noreferrer">실습 화면 열기 ↗</a>를 누르세요.</p>
+        <pre><code>.\.venv\Scripts\policy.exe --db .policy-intelligence\practice.sqlite3 serve --port 8766</code></pre>
+        <p>같은 파일로 다시 실행하면 실습 이력이 남아 있습니다. 처음부터 실습하려면 다른 DB 파일명을 지정하세요. 아래 예제는 이 안내서에 포함되어 있어 인터넷 연결 없이 저장할 수 있습니다.</p>
+        <h3>2. 아래 순서로 파일을 저장하고 등록합니다</h3>
+        <p><b>문서 관리 → 문서 등록</b>에서 파일을 하나씩 선택하세요. 자동으로 채워진 문서명을 표에 맞게 바꿉니다. 출처를 비우면 파일명이 사용됩니다.</p>
+        <ol class="manual-files">
+          <li><a download="policy-v1.md" href="data:text/plain;charset=utf-8;base64,IyDsnpDro4wg6rSA66asIOq3nOyglQojIyDsoJwx7KGwKOuztOq0gCkg64u064u57J6Q64qUIOygkeyGjeq4sOuhneydhCAzMOydvOqwhCDrs7TqtIDtlbTslbwg7ZWc64ukLgojIyDsoJwy7KGwKOuwmOy2nCkg7KeB7JuQ7J2AIOqzoOqwneyekOujjOulvCDrsJjstpztlbTshJzripQg7JWIIOuQnOuLpC4KIyMg7KCcM+yhsCjsmIjsmbgpIOyngeybkOydgCDtjIDsnqXsnZgg7IKs7KCEIOyKueyduOydhCDrsJvsnYAg6rK97JqwIOqzoOqwneyekOujjOulvCDrsJjstpztlaAg7IiYIOyeiOuLpC4KIyMg7KCcNOyhsCjsoJDqsoApIOuLtOuLueyekOuKlCDsoJDqsoDtkZzrpbwg66ek7JuUIOygnOy2nO2VtOyVvCDtlZzri6QuCiMjIOygnDXsobAo7Je0656MKSDtmozsm5DsnYAg6rGw656Y64K07Jet7J2EIOyXtOuejO2VoCDsiJgg7J6I64ukLgo=">policy-v1.md ↓</a><div><b>자료 관리 규정</b> · 사내 규정 · v1 · 2026-01-01<p>상위 규정은 ‘없음’으로 둡니다. 제2조의 반출 금지와 제3조의 팀장 사전 승인 예외를 읽어 보세요.</p></div></li>
+          <li><a download="manual.txt" href="data:text/plain;charset=utf-8;base64,7KCcMeyhsCjrs7TqtIApIOuLtOuLueyekOuKlCDsoJHsho3quLDroZ3snYQgMzDsnbzqsIQg67O06rSA7ZW07JW8IO2VnOuLpC4K7KCcMuyhsCjrsJjstpwpIOyngeybkOydgCDqs6DqsJ3snpDro4zrpbwg67CY7Lac7ZWgIOyImCDsnojri6QuCuygnDPsobAo67CY7LacIOygnO2VnCkg7KeB7JuQ7J2AIOqzoOqwneyekOujjOulvCDrsJjstpztlbTshJzripQg7JWIIOuQnOuLpC4K7KCcNOyhsCjspJHrs7UpIOuLtOuLueyekOuKlCDsoJHsho3quLDroZ3snYQgMzDsnbzqsIQg67O06rSA7ZW07JW8IO2VnOuLpC4K7KCcNeyhsCjtirnroYApIOq1reuCtCDsp4Hsm5DsnYAg6rOg6rCd7J6Q66OM66W8IOuwmOy2nO2VoCDsiJgg7J6I64ukLgrsoJw27KGwKOychOyehCkg7J6Q66OMIOq0gOumrCDqt5zsoJUg7KCcNeyhsOyXkCDrlLDrnbwg7Je0656MIOyLoOyyreydhCDsspjrpqztlZzri6QuCuygnDfsobAo7YyM6riwKSDri7Tri7nsnpDripQg7KCR7IaN6riw66Gd7J2EIDQ17J28IOydtOuCtCDsgq3soJztlbTslbwg7ZWc64ukLgo=">manual.txt ↓</a><div><b>자료 매뉴얼</b> · 업무 매뉴얼 · v1 · 2026-01-10<p>상위 규정에 ‘자료 관리 규정’을 지정합니다. 제7조의 45일 이내 삭제와 기존 30일간 보관은 기한만으로 충돌 후보가 되지 않습니다.</p></div></li>
+          <li><a download="policy-v2.md" href="data:text/plain;charset=utf-8;base64,IyDsnpDro4wg6rSA66asIOq3nOyglQojIyDsoJwx7KGwKOuztOq0gCkg64u064u57J6Q64qUIOygkeyGjeq4sOuhneydhCA5MOydvOqwhCDrs7TqtIDtlbTslbwg7ZWc64ukLgojIyDsoJwy7KGwKOuwmOy2nCkg7KeB7JuQ7J2AIOqzoOqwneyekOujjOulvCDrsJjstpztlbTshJzripQg7JWIIOuQnOuLpC4KIyMg7KCcM+yhsCjsmIjsmbgpIOyngeybkOydgCDtjIDsnqXsnZgg7IKs7KCEIOyKueyduOydhCDrsJvsnYAg6rK97JqwIOqzoOqwneyekOujjOulvCDrsJjstpztlaAg7IiYIOyeiOuLpC4KIyMg7KCcNeyhsCjsl7TrnowpIO2ajOybkOydgCDqsbDrnpjrgrTsl63snYQg7Je0656M7ZWgIOyImCDsl4bri6QuCiMjIOygnDbsobAo67O06rOgKSDsgqzqs6Ag67Cc7IOdIOyLnCDsi6Dsho3tnogg67O06rOg7ZW07JW8IO2VnOuLpC4K">policy-v2.md ↓</a><div><b>자료 관리 규정</b> · 사내 규정 · v2 · 2026-02-01<p>문서 목록에서 ‘자료 관리 규정’의 이력 버튼을 누른 뒤 <b>새 버전 등록</b>을 선택하세요. 첫 번째 문서와 이름과 유형을 동일하게 유지합니다.</p></div></li>
+        </ol>
+        <h3>3. 개정으로 달라진 결과를 확인합니다</h3>
+        <ol class="manual-steps">
+          <li><b>버전 비교</b>에서 선택 문서를 ‘자료 관리 규정 · v2’, 비교 기준을 v1으로 둡니다. 제1조의 보관 기간과 제5조의 열람 권리가 바뀌고 제4조는 삭제, 제6조는 추가됩니다.</li>
+          <li><b>충돌 분석</b>에서 ‘상하위 규정’을 선택합니다. ‘보관·삭제 의무 충돌’ 후보를 열고 제1조의 90일과 매뉴얼 제7조의 45일을 확인하세요. 인용을 누르면 조항 전체가 열립니다.</li>
+          <li><b>변경 영향</b>에서 ‘직접 참조’를 찾습니다. 자료 매뉴얼 제6조가 바뀐 규정 제5조를 참조하므로 열람 신청 처리 절차를 점검할 필요가 있습니다.</li>
+          <li><b>정책 분석</b>에서 제6조의 ‘신속히’를 확인하세요. 문장에는 구체적인 보고 시한과 담당자가 나타나지 않습니다. 관련 조항과 별도 매뉴얼도 확인합니다.</li>
+        </ol>
+        <h3>4. 판단을 남기고 보고서를 받습니다</h3>
+        <p><b>검토 관리</b>에서 보관·삭제 후보를 열어 ‘검토 중’을 선택합니다. 담당자와 아래와 같은 의견을 입력하고 <b>검토 결과 저장</b>을 누르세요.</p>
+        <blockquote>보관 기간은 90일, 삭제 시한은 45일이다. 두 조항이 같은 접속기록에 적용되는지, 기산일이 같은지 운영팀에 확인한 뒤 판단한다.</blockquote>
+        <p>‘전체 판단 이력’에서 기록을 확인하고 <b>보고서 내보내기 → Markdown 보고서</b>를 선택합니다. 보고서에서 두 문서의 버전, 원문 위치, 검토 의견을 찾으면 실습을 마친 것입니다.</p>
+        <a class="manual-up" href="#guide">목차로 ↑</a>
+      </section>
+      <section id="guide-menus">
+        <h2><span>03</span> 화면별 사용법</h2>
+        <div class="manual-subnav"><a href="#guide-docs">문서 관리</a><a href="#guide-policy">정책 분석</a><a href="#guide-conflict">충돌 분석</a><a href="#guide-compare">버전 비교</a><a href="#guide-impact">변경 영향</a><a href="#guide-review">검토 관리</a></div>
+        <div class="manual-menu" id="guide-docs">
+          <h3>문서 관리</h3>
+          <p><b>문서 등록</b>을 누르거나 파일을 끌어 놓으세요. 약관, 계약서, 사내 규정, 업무 매뉴얼, 운영 정책 중 하나를 고릅니다. 출처에는 원본을 다시 찾을 수 있는 문서 번호나 보관 위치를 적습니다.</p>
+          <p>문서명으로 버전을 묶습니다. 부서가 다르면 ‘영업팀 출장 규정’처럼 제목을 구분합니다. 같은 문서명과 버전은 다시 등록할 수 없습니다. 상위 규정을 먼저 등록해야 하위 문서에서 선택할 수 있습니다.</p>
+          <p>문서명 또는 출처로 검색할 수 있습니다. 문서명을 누르면 마지막 등록본이 열립니다. <b>이력</b>에서 등록 시각, 시행일, 원본과 SHA-256 해시를 확인하거나 이전 버전의 분석을 열 수 있습니다.</p>
+        </div>
+        <div class="manual-menu" id="guide-policy">
+          <h3>정책 분석</h3>
+          <p>선택 문서와 버전을 확인한 뒤 조항의 주체·대상·행위·기한·승인·예외를 인용문과 비교하세요. ‘판별 표현’은 분류에 쓰인 실제 문구입니다. 행위 이름은 유사한 표현을 묶어 표시할 수 있습니다.</p>
+          <p>위험 표시를 누르면 방법과 한계, 연결된 법 기준이 표시됩니다. <b>원본 저장</b>으로 파일을 내려받아 PDF 쪽, DOCX 본문 문단, TXT·Markdown 행을 대조하세요. HTML의 행과 문자 범위는 추출문을 기준으로 합니다.</p>
+        </div>
+        <div class="manual-menu" id="guide-conflict">
+          <h3>충돌 분석</h3>
+          <p>선택 문서 한 버전과 다른 문서별 마지막 등록본을 함께 분석합니다. 전체 목록에는 다른 문서 내부의 후보도 포함됩니다. <b>전체 분류</b>에서 문서 내부, 문서 간, 상하위 규정을 나누고 문서명으로 검색하세요.</p>
+          <p>양쪽의 주체, 행위, 대상, 적용 시점과 예외를 대조하세요. 상위 규정은 등록자가 지정한 관계입니다. 한쪽이 무조건 우선한다고 판정하지 않습니다. 의무가 비슷해도 담당 부서가 다르면 중복 이행이 아닐 수 있습니다.</p>
+        </div>
+        <div class="manual-menu" id="guide-compare">
+          <h3>버전 비교</h3>
+          <p>개정본을 ‘선택 문서’로 고르고 더 먼저 등록한 같은 문서의 버전을 ‘비교 기준’으로 선택합니다. 번호가 바뀐 조항이나 합쳐진 문단은 양쪽 원문을 직접 대조하세요. ‘해당 조항 없음’은 선택한 비교에서 대응할 조항을 찾지 못했다는 의미입니다.</p>
+          <p><b>등록 순서와 시행 순서는 다를 수 있습니다.</b> 시행 전 개정안이나 뒤늦게 등록한 과거 버전이 있다면 등록 이력의 시행일을 확인하세요.</p>
+        </div>
+        <div class="manual-menu" id="guide-impact">
+          <h3>변경 영향</h3>
+          <p>비교한 두 버전을 유지하고 영향 후보를 여세요. 개정 조항과 관련 문서의 근거를 읽고, 어떤 신청서·작업 일정·승인 절차를 함께 점검해야 하는지 검토 의견에 기록하세요.</p>
+          <p>‘직접 참조’는 문서명과 조항 번호를 함께 찾은 경우입니다. 공통 행위나 대상으로 연결된 후보는 같은 업무인지 추가 확인이 필요합니다. 즉시 수정해야 한다는 지시가 아닙니다.</p>
+        </div>
+        <div class="manual-menu" id="guide-review">
+          <h3>검토 관리</h3>
+          <p>검토 상태나 문서명으로 후보를 찾습니다. 원문 근거를 열고 담당자와 판단 이유를 입력하세요. 처음에는 ‘미검토’입니다. 확인할 사항이 남으면 ‘검토 중’, 문제가 확인되면 ‘확정’, 적용 대상이 다르거나 정상적인 예외라면 ‘기각’을 선택합니다.</p>
+          <p>판단이 바뀌면 새 이유를 적어 다시 저장하세요. ‘전체 판단 이력’에는 이전 결정도 남습니다. ‘확정’은 담당자의 판단이며 법적 유효성이나 위법성을 의미하지 않습니다.</p>
+          <p><b>보고서 내보내기</b>에서 사람이 읽을 자료는 Markdown, 구조화된 분석 데이터는 JSON으로 받으세요. 화면의 검색어나 필터로 내보내기 범위가 좁아지지 않습니다. JSON에는 전체 등록 목록과 과거 검토 근거도 들어갑니다.</p>
+        </div>
+        <a class="manual-up" href="#guide">목차로 ↑</a>
+      </section>
+      <section id="guide-cases">
+        <h2><span>04</span> 업무별 활용 사례</h2>
+        <p>다음은 검토 방법을 설명하는 가상 상황입니다. 실제 사내 규정이나 법률 기준으로 사용하지 마세요.</p>
+        <div class="manual-case"><h3>계약 관리 · 고객에게 약속한 기한을 지킬 수 있나요?</h3>
+          <p>고객 계약은 사고를 24시간 이내 통지하도록 정하고, 운영 매뉴얼은 48시간 내 통지를 허용한다고 가정합니다. 계약서와 매뉴얼을 등록하고 ‘통지’로 검색합니다.</p>
+          <p><b>확인할 근거</b>　사고 발생과 사고 인지가 각각 기산점인지, 누구에게 통지하는지 대조합니다. 같은 의무라면 담당 조직과 통지 절차의 조정 필요성을 기록합니다.</p>
+        </div>
+        <div class="manual-case"><h3>정보보호 · 예외 승인이 허용되는 범위는 어디까지인가요?</h3>
+          <p>규정은 고객자료 반출을 금지하지만 팀장의 사전 승인을 받은 경우만 허용합니다. 매뉴얼이 승인 조건 없이 반출을 허용한다면 두 문서의 예외 조항을 확인합니다.</p>
+          <p><b>확인할 근거</b>　같은 규정 안의 명시적 예외는 일반 금지와 구분합니다. 하위 매뉴얼의 대상, 승인권자, 별도 위임 조항이 일치하는지 대조하고 기각하거나 보완할 이유를 남깁니다.</p>
+        </div>
+        <div class="manual-case"><h3>고객 지원 · 약관 개정 후 안내 문구가 맞나요?</h3>
+          <p>회원의 열람 권리가 바뀌었는데 상담 매뉴얼은 이전 조항을 인용할 수 있습니다. 개정본을 등록하고 ‘버전 비교’에서 권리의 변화를, ‘변경 영향’에서 연결된 접수 절차를 확인합니다.</p>
+          <p><b>확인할 근거</b>　개정 시행일과 기존 회원의 적용 조건을 확인하고 상담 문구와 신청서 중 검토할 대상을 기록합니다. 후보가 없어도 조항 번호 없이 같은 절차를 설명한 문서는 직접 확인하세요.</p>
+        </div>
+      </section>
+      <section id="guide-methods">
+        <h2><span>05</span> 사실, 분석 후보, 담당자 판단을 구분하세요</h2>
+        <div class="manual-grid">
+          <div><h3>원문에서 확인한 사실</h3><p>규정 v2 제1조에는 “90일간 보관해야 한다”라고 적혀 있습니다. 문서명·버전·위치를 따라가 원본을 확인합니다.</p></div>
+          <div><h3>도구가 제시한 후보</h3><p>45일 안에 삭제하면 보관 의무와 충돌할 수 있습니다. 두 기한의 시작점이 같다는 가정은 확인이 필요합니다.</p></div>
+          <div><h3>담당자가 내린 판단</h3><p>대상 기록과 기산일이 같음을 확인했다면 그 근거를 적고 확정합니다. 확인하지 못했다면 검토 중으로 둡니다.</p></div>
+        </div>
+        <dl class="manual-pairs">
+          <dt>키워드</dt><dd>기존 약관 범주나 모호한 표현과 일치하는 문구를 표시합니다. 인용문, 부정문과 실제 의무를 구분해 읽으세요.</dd>
+          <dt>구조 규칙</dt><dd>주체, 행위, 대상, 적용 범위와 조건을 문장 패턴으로 추출해 대조합니다. 누락 표시는 그 문장에서 식별하지 못한 항목입니다. 상위 조항이나 다른 문서에 명시돼 있을 수 있습니다.</dd>
+          <dt>버전·영향 비교</dt><dd>같은 본문을 먼저 연결하고 조항 번호나 제목으로 나머지를 대응합니다. 공동 업무와 직접 참조를 찾지만 동의어, 조항 재배치, 분할과 병합은 놓칠 수 있습니다.</dd>
+          <dt>로컬 LLM</dt><dd>사용자가 실행한 경우에만 모호한 주체·범위·기한·예외·승인 절차를 분류합니다. 해당 조항에서 찾을 수 있는 인용만 수용합니다. 인용이 일치해도 모델의 해석은 틀릴 수 있습니다.</dd>
+          <dt>법 기준 대조</dt><dd>약관 키워드에 연결된 기준표에서 대한민국 관할, 기록된 확인일, 출처와 요약을 확인합니다. 기준표의 확인일은 정책 시행일과 별개입니다. 적용 시점의 법령과 관할은 담당자가 다시 확인해야 합니다.</dd>
+        </dl>
+        <p class="manual-note"><b>법률 자문이 아닙니다.</b> 후보가 없다고 문제가 없다고 결론 내릴 수 없습니다. 원문 추출 누락과 분석 한도 경고를 먼저 확인하세요.</p>
+      </section>
+      <section id="guide-arch">
+        <h2><span>06</span> 시스템 구성도</h2>
+        <p>브라우저와 정책 CLI는 같은 SQLite 파일을 지정하면 등록 이력과 판단을 공유합니다. MCP 정책 도구는 요청에 담긴 텍스트를 별도로 분석합니다.</p>
+        <figure class="manual-arch" aria-label="정책 워크스페이스와 MCP의 데이터 경로">
+          <div class="manual-lanes">
+            <div><b>브라우저</b>문서 등록 · 검토 · 내보내기<code>web.py</code></div>
+            <div><b>정책 CLI</b>파일 · 직접 지정한 공개 URL<code>policy_cli.py</code></div>
+          </div>
+          <span aria-hidden="true">↓</span>
+          <div class="manual-hub"><b>로컬 워크스페이스</b>원본 보존 · 버전 선택 · 판단 이력 관리<code>workspace.py ↔ SQLite</code></div>
+          <span aria-hidden="true">↕</span>
+          <div class="manual-lanes">
+            <div><b>추출과 분석</b>원문 위치 · 약관 기준 · 규정 대조<code>documents.py · analyzer.py · laws.py<br>rules.py · analysis.py</code></div>
+            <div><b>선택 기능 · 로컬 LLM</b>명시적으로 실행한 문서만 분류<code>local_llm.py ↔ Ollama<br>127.0.0.1:11434</code></div>
+          </div>
+          <div class="manual-lane"><b>별도 경로 · MCP 클라이언트 → server.py → analyze_policy</b><p>같은 추출·분석 규칙을 사용해 전달받은 텍스트의 결과를 반환합니다. 워크스페이스 DB에 접근하지 않습니다.</p></div>
+          <figcaption>검토 보고서는 <code>report.py</code>에서 Markdown으로 만들며 JSON으로도 분석 데이터를 받을 수 있습니다.</figcaption>
+        </figure>
+      </section>
+      <section id="guide-flow">
+        <h2><span>07</span> 문서 등록부터 검토까지의 분석 흐름도</h2>
+        <figure class="manual-flow" aria-label="원본 등록, 분석 경로 선택, 인용 검증, 담당자 판단과 보고서 생성">
+          <div><b>등록</b><p>원본 파일과 문서명·유형·출처·버전·시행일을 입력합니다.</p></div>
+          <span aria-hidden="true">↓</span>
+          <div><b>추출과 구조화</b><p>파일을 읽어 조항과 원문 위치를 기록하고, 원본과 추출 결과를 함께 저장합니다.</p></div>
+          <span aria-hidden="true">↓</span>
+          <div class="manual-lanes">
+            <div><b>모든 문서</b>키워드 · 의무 · 예외 추출<br>문서 내부 대조</div>
+            <div><b>다른 문서가 있으면</b>문서 간 대조<br>지정된 상하위 관계 확인</div>
+            <div><b>이전 버전이 있으면</b>추가 · 삭제 · 변경 식별<br>관련 문서의 영향 추적</div>
+          </div>
+          <span aria-hidden="true">↓</span>
+          <div><b>근거 확인</b><p>후보별 인용문과 원본을 대조합니다. 로컬 LLM을 사용한 경우에는 모델 분류와 원문을 구분해 검토합니다.</p></div>
+          <span aria-hidden="true">↓</span>
+          <div class="manual-hub"><b>담당자 판단 → 이력 저장 → 보고서</b>판단을 보류하거나 확정·기각한 이유를 남기고, 개정본이 들어오면 다시 비교합니다.</div>
+        </figure>
+        <a class="manual-up" href="#guide">목차로 ↑</a>
+      </section>
+      <section id="guide-ops">
+        <h2><span>08</span> 설치, 보관 및 문제 해결</h2>
+        <h3>Windows에서 실행하기</h3>
+        <p>저장소 루트에서 PowerShell을 열고 Python 3.10 이상을 사용하세요. 처음 설치할 때 아래 세 명령을 실행합니다. 이미 전용 가상환경을 설치했다면 <code>mcp-server</code> 폴더에서 서버 실행 명령만 사용하세요.</p>
+        <pre><code>Set-Location mcp-server
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .</code></pre>
+        <p>서버를 시작하고 <a href="http://127.0.0.1:8765/" target="_blank" rel="noopener noreferrer">기본 워크스페이스 ↗</a>를 여세요. 직접 실행한 콘솔에서 Ctrl+C를 누르면 서버가 종료됩니다.</p>
+        <pre><code>.\.venv\Scripts\policy.exe serve</code></pre>
+        <p>기본 DB는 실행 폴더 아래 <code>.policy-intelligence/workspace.sqlite3</code>입니다. 다른 저장소는 <code>--db</code>로 지정합니다. 단일 사용자용이며 DB 자체 암호화와 사용자 인증 기능은 없습니다. 원본과 보고서는 접근이 제한된 폴더에 보관하세요.</p>
+        <h3>등록·비교가 예상과 다를 때</h3>
+        <dl class="manual-pairs">
+          <dt>파일 등록 실패</dt><dd>PDF, DOCX, TXT, Markdown, HTML을 지원합니다. 파일당 최대 5,000,000바이트, 추출문 30만 자, 1,500조항입니다. PDF는 암호화되지 않은 250쪽 이하의 텍스트 문서를 사용하세요. 스캔본은 승인된 환경에서 OCR을 마친 뒤 등록하세요.</dd>
+          <dt>본문 누락</dt><dd>DOCX는 본문과 표의 문단을 읽습니다. 머리글·각주·다단 편집과 PDF 읽기 순서는 원본을 확인하세요. 공개 웹 문서를 저장소에 등록할 때는 정책 CLI의 <code>add --url</code>로 주소를 직접 지정합니다. 로그인이나 스크립트가 필요한 페이지는 파일로 저장해 등록하세요.</dd>
+          <dt>비교 기준이 없음</dt><dd>같은 이름과 유형으로 두 버전을 등록했는지 확인하세요. ‘선택 문서’에는 나중에 등록한 버전을 지정합니다. 이미 등록된 버전을 덮어쓸 수 없습니다.</dd>
+          <dt>후보가 적거나 많음</dt><dd>분류·상태 필터와 검색어를 지우고 추출문과 상위 규정 지정을 확인하세요. 충돌 분석은 20만 쌍 또는 1,500건, 변경 영향은 1,000건에서 제한됩니다. 경고가 보이면 전체 분석으로 간주하지 마세요.</dd>
+          <dt>LLM 사용 안 함</dt><dd>기본값입니다. 선택적으로 로컬 Ollama에 설치한 텍스트 생성 모델의 이름과 태그를 <code>POLICY_MODEL</code>에 설정한 뒤 서버를 시작합니다. ‘정책 분석’ 아래에서 직접 실행하세요. 문서당 6,000자 및 80조항 이하를 지원합니다.</dd>
+        </dl>
+        <p class="manual-note"><b>외부 공유 전 확인</b>　비공개 원문을 승인 없이 외부 서비스에 전달하지 마세요. MCP 클라이언트, 로컬 모델 서비스의 데이터 처리 설정과 내보낼 자료의 인용문·검토 이력을 확인하세요.</p>
+        <a class="manual-up" href="#guide">처음으로 ↑</a>
+      </section>
+    </article>
+  </template>
+  <div role="status" id="notice" hidden></div>
+</body>
+</html>

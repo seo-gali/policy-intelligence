@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy Intelligence · 프로젝트 소개</title>
+<meta name="description" content="정책 문서와 앱 약관에서 다시 읽어야 할 조항을 원문과 함께 찾아 주는 로컬 도구입니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2044%2044%22%3E%3Crect%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%2213%22%20fill%3D%22%236257e9%22/%3E%3Cpath%20d%3D%22m9%2025%2013%207%2013-7v5l-13%207-13-7z%22%20fill%3D%22%23a8a8ff%22/%3E%3Cpath%20d%3D%22m9%2018%2013%207%2013-7v5l-13%207-13-7z%22%20fill%3D%22%23d5d6ff%22/%3E%3Cpath%20d%3D%22M22%206%2036%2014%2022%2022%208%2014Z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E">
+<style>
+:root {--ink:#1b1d36;--sub:#565b78;--line:#e4e5f0;--accent:#4b43c4;--tint:#eeedfd}
+* {box-sizing:border-box}
+html {scroll-behavior:smooth}
+body {margin:0;color:var(--ink);background:#f6f6fb;font:16px/1.7 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.018em;word-break:keep-all;overflow-wrap:anywhere}
+a {color:var(--accent);text-underline-offset:3px}
+a:focus-visible {outline:3px solid #8b85ee;outline-offset:2px}
+.wrap {max-width:960px;margin:auto;padding:0 20px}
+header {padding:56px 0 4px;background:radial-gradient(70% 70% at 85% 0,#dddcff,transparent 70%)}
+.nowrap {white-space:nowrap}
+.name {display:flex;align-items:center;gap:10px;font-weight:750}
+h1 {font-size:clamp(28px,5.4vw,46px);line-height:1.34;letter-spacing:-.045em;margin:28px 0 14px;text-wrap:balance}
+h2 {font-size:clamp(21px,3vw,27px);letter-spacing:-.04em;line-height:1.4;margin:0 0 16px}
+h3 {font-size:17px;margin:0 0 6px}
+p {margin:0 0 10px;color:var(--sub)}
+.lead {font-size:18px;max-width:36em}
+.compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:32px}
+.clause,.card,.box {background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px #1b1d360a}
+.clause {padding:20px}
+.clause small {display:block;color:var(--sub);font-size:13px}
+.clause q {display:block;margin-top:8px;font-size:17px;quotes:none}
+mark {background:#ffe7ae;color:inherit;border-radius:4px;padding:0 3px;white-space:nowrap}
+.verdict {margin:14px 0 0;padding:14px 18px;border-radius:12px;background:var(--tint);color:var(--ink)}
+section {padding:52px 0 0;scroll-margin-top:8px}
+.cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.two {grid-template-columns:repeat(2,minmax(0,1fr))}
+.card {padding:22px;transition:transform .2s,box-shadow .2s}
+.card:hover {transform:translateY(-3px);box-shadow:0 14px 30px #4b43c41a}
+.card p:last-child {margin:0}
+.step {color:var(--accent);font-weight:750;font-size:13px}
+.box {padding:22px}
+.box ul {margin:0;padding-left:20px}
+.box li {margin:6px 0;color:var(--sub)}
+pre {margin:12px 0;padding:16px 18px;border-radius:12px;background:#211f4d;color:#f1f1ff;font:14px/1.7 Consolas,monospace;white-space:pre-wrap}
+.cmd {white-space:normal;padding-block:8px}
+.cmd span {display:block;white-space:pre-wrap;padding:7px 0 7px 2ch;text-indent:-2ch}
+.cmd i {font-style:normal;white-space:nowrap}
+.cmd span+span {border-top:1px solid #ffffff24}
+code {font-family:Consolas,monospace;font-size:.93em}
+footer {margin-top:56px;padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px}
+@media (max-width:720px) {
+  header {padding:28px 0 0}
+  pre {padding-inline:14px}
+  .compare,.cards,.two {grid-template-columns:minmax(0,1fr)}
+  section {padding-top:40px}
+}
+@media (prefers-reduced-motion:reduce) {* {transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="name"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2044%2044%22%3E%3Crect%20width%3D%2244%22%20height%3D%2244%22%20rx%3D%2213%22%20fill%3D%22%236257e9%22/%3E%3Cpath%20d%3D%22m9%2025%2013%207%2013-7v5l-13%207-13-7z%22%20fill%3D%22%23a8a8ff%22/%3E%3Cpath%20d%3D%22m9%2018%2013%207%2013-7v5l-13%207-13-7z%22%20fill%3D%22%23d5d6ff%22/%3E%3Cpath%20d%3D%22M22%206%2036%2014%2022%2022%208%2014Z%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E" width="34" height="34" alt="">Policy Intelligence</div>
+    <h1>규정끼리 어긋난 곳을 원문과 함께 찾아 줍니다</h1>
+    <p class="lead">약관, 계약서, 사내 규정, 업무 매뉴얼, 운영 정책을 등록하면 다시 읽어야 할 조항을 골라 보여 줍니다. 맞는지 틀리는지는 담당자가 원문을 읽고 정합니다.</p>
+    <div class="compare">
+      <div class="clause"><small>가상 예시 · 자료 관리 규정 v2 · 제1조</small><q>담당자는 접속기록을 <mark>90일간 보관</mark><span class="nowrap">해야 한다.</span></q></div>
+      <div class="clause"><small>가상 예시 · 자료 매뉴얼 · 제7조</small><q>담당자는 접속기록을 <mark>45일 이내 삭제</mark><span class="nowrap">해야 한다.</span></q></div>
+    </div>
+    <p class="verdict"><b>보관·삭제 의무 충돌 후보.</b> 두 기한을 같은 날부터 세는지 확인해야 합니다.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>세 단계로 검토합니다</h2>
+    <div class="cards">
+      <div class="card"><div class="step">1. 등록</div><h3>문서를 올립니다</h3><p>PDF, DOCX, TXT, Markdown, HTML 파일을 받습니다. 원본과 버전을 함께 저장합니다.</p></div>
+      <div class="card"><div class="step">2. 대조</div><h3>후보를 확인합니다</h3><p>모호한 표현, 문서 사이의 충돌, 개정으로 영향을 받는 업무를 원문 위치와 함께 보여 줍니다.</p></div>
+      <div class="card"><div class="step">3. 기록</div><h3>판단을 남깁니다</h3><p>검토 중, 확정, 기각과 그 이유를 저장하고 Markdown이나 JSON 보고서로 받습니다.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2>도구는 두 가지입니다</h2>
+    <div class="cards two">
+      <div class="card"><h3>Policy Intelligence</h3><p>여러 정책 문서를 비교하는 웹 화면과 명령줄 도구입니다. 담당자가 검토하고 기록할 때 씁니다.</p><p><a href="guide.html">사용 안내서</a></p></div>
+      <div class="card"><h3>약관 속 내 권리 (terms-rights)</h3><p>앱 약관에서 자동결제, 환불 제한, 개인정보 제공 같은 12개 범주를 찾아 소비자법 기준과 나란히 놓습니다. Claude에 작업 방법을 알려 주는 스킬, AI 프로그램에 연결하는 MCP 서버, 터미널 명령으로 씁니다.</p><p><a href="guide-terms-rights.html">약관 도구 안내서</a></p></div>
+    </div>
+  </section>
+  <section>
+    <h2>먼저 알아 둘 점</h2>
+    <div class="box"><ul>
+      <li><b>법률 자문이 아닙니다.</b> 조항의 유효성이나 위법성을 판정하지 않습니다.</li>
+      <li>키워드와 문장 규칙으로 찾기 때문에 놓치거나 잘못 잡는 조항이 있습니다. 후보가 없어도 문제가 없다는 뜻은 아닙니다.</li>
+      <li>법 기준표는 대한민국 법령 3개를 <span class="nowrap">2026-12-11</span>에 확인한 내용입니다.</li>
+      <li>웹 화면과 명령줄의 원본과 검토 이력은 이 PC에 저장합니다. AI 프로그램에 연결해(MCP) 쓰면 전달한 원문과 결과가 연결한 AI 프로그램으로 넘어갑니다.</li>
+      <li>한 사람이 자기 PC에서 쓰는 도구입니다. 로그인, 권한 관리, 저장소 암호화는 없습니다.</li>
+      <li>스캔한 이미지 문서는 읽지 못합니다. 파일당 5 MB, 1,500조항까지 받습니다.</li>
+    </ul></div>
+  </section>
+  <section>
+    <h2>실행하기</h2>
+    <p>Python 3.10 이상이 필요합니다. Windows PowerShell에서 이 프로젝트 폴더를 연 뒤 차례로 실행합니다. 마지막 줄이 서버를 켜는 명령입니다.</p>
+    <pre class="cmd"><span>cd mcp-server
+</span><span>python -m venv .venv
+</span><span>.\.venv\Scripts\python.exe -m pip install <i>-e .</i>
+</span><span>.\.venv\Scripts\policy.exe serve
+</span></pre>
+    <p>서버가 켜지면 <a href="http://127.0.0.1:8765/">http://127.0.0.1:8765</a>에서 화면이 열립니다. 처음이라면 <a href="guide.html#guide-start">가상 문서로 따라 하기</a>를 권합니다.</p>
+  </section>
+</main>
+<footer><div class="wrap">문서: <a href="guide.html">사용 안내서</a> · <a href="guide-terms-rights.html">약관 도구 안내서</a> · <a href="README.html">README</a> · <a class="nowrap" href="mcp-server/POLICY.html">CLI와 검증 방법</a></div></footer>
+</body>
+</html>

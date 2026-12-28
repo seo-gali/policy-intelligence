@@ -1,0 +1,11 @@
+Excerpts used for testing only.
+
+2.1. Subscription Autorenewal and Billing. Your subscription will continue and automatically renew until terminated.
+
+2.6. Cancellation. You can cancel your subscription at any time. The cancellation will take effect at the end of the billing period.
+
+2.7. Changes to the Price and Subscription Plans. We will notify you at least one month before any price changes or changes to your subscription plan will become effective.
+
+2.8. No Refunds. Payments are nonrefundable and there are no refunds or credits for partially used subscription periods.
+
+7.1. Governing Law. These Terms of Use shall be governed by the laws of the state of Delaware.

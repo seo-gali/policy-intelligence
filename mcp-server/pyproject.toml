@@ -1,0 +1,25 @@
+[project]
+name = "terms-rights-mcp"
+version = "0.1.0"
+description = "약관 속 내 권리: 약관 조항 추출과 한국 소비자법 기준 비교 MCP 서버"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.2", "pypdf>=5"]
+
+[project.optional-dependencies]
+e2e = ["playwright>=1.48"]
+docs = ["markdown>=3"]
+
+[project.scripts]
+terms-rights-mcp = "terms_rights_mcp.server:main"
+terms-rights = "terms_rights_mcp.cli:main"
+policy = "terms_rights_mcp.policy_cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["terms_rights_mcp"]
+
+[tool.setuptools.package-data]
+terms_rights_mcp = ["static/*"]
