@@ -145,6 +145,11 @@ _KO_ARTICLE = re.compile(r"(?m)^[^\S\n]*(제\s*\d+\s*조(?:\s*의\s*\d+)?)\s*(\(
 _NUM_SECTION = re.compile(r"(?m)^[^\S\n]*(\d{1,2}(?:\.\d{1,2}){0,2})\.?\s+(?=\S)")
 
 
+def clause_title(no: str, heading: str) -> str:
+    """번호 조항의 제목은 번호로 시작하므로 번호를 한 번만 씁니다."""
+    return heading if heading.startswith(no) else f"{no} {heading}".strip()
+
+
 def split_clauses(text: str) -> list[dict]:
     """'제N조' 단위로 나누고, 없으면 '1.', '2.1.' 같은 번호, 그것도 없으면 문단으로 나눕니다."""
     text = text.replace("\r\n", "\n")
@@ -284,7 +289,7 @@ def render_markdown(result: dict, max_per_cat: int = 4) -> str:
         label, refs, q = CATEGORIES[cat]
         lines.append(f"### {label}")
         for h in by_cat[cat][:max_per_cat]:
-            head = f"{h['clause_no']} {h['clause_heading']}".strip()
+            head = clause_title(h["clause_no"], h["clause_heading"])
             lines.append(f"- **{head}**: {h['snippet']}")
         if len(by_cat[cat]) > max_per_cat:
             lines.append(f"- 외 {len(by_cat[cat]) - max_per_cat}건")

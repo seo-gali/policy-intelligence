@@ -29,6 +29,10 @@ const pages = {
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const esc = v => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const chip = (v, tone="") => `<span class="chip ${tone}">${esc(v)}</span>`;
+// 같은 뜻의 배지는 어느 화면에서나 같은 색을 쓴다
+const tones = {"의무":"purple","권리":"green","금지":"red","제한":"","예외":"blue","위험":"amber","충돌":"red","영향":"blue"};
+const clauseTitle = c => c.no.startsWith("문단") ? c.no : c.heading.startsWith(c.no) ? c.heading : `${c.no} ${c.heading}`;
+const practiceButton = label => `<button class="button" data-act="practice">${label}</button>`;
 const statusChip = v => chip(v, {"확정":"green","기각":"grey","검토 중":"blue","미검토":"amber"}[v]);
 const option = (v, label, selected) => `<option value="${esc(v)}" ${selected?"selected":""}>${esc(label)}</option>`;
 const date = s => new Date(s).toLocaleString("ko-KR");
@@ -108,7 +112,7 @@ function render() {
   $("#nav").innerHTML = Object.entries(pages).map(([k,[title]]) =>
     (k==="docs"?'<small>워크스페이스</small>':k==="policy"?'<small>정책 인텔리전스</small>':k==="review"?'<small>검토</small>':k==="guide"?'<small>도움말</small>':"") +
     `<a href="#${k}" ${k===page?'aria-current="page"':""}>${icon(k)}${title}${k==="review"&&pending?`<b>${pending}</b>`:""}</a>`).join("");
-  $("#crumb").innerHTML = "<span>정책 워크스페이스</span>"+icon("right")+`<strong>${pages[page][0]}</strong>`;
+  $("#crumb").innerHTML = `<span>${data.practice?"실습 워크스페이스":"정책 워크스페이스"}</span>`+icon("right")+`<strong>${pages[page][0]}</strong>`;
   const guide = page === "guide";
   $("#export").hidden = !doc || guide;
   $("#page-help").href = guide ? "#"+lastPage : "#guide-"+page;
@@ -124,6 +128,7 @@ function render() {
         link.textContent = pages[name][0]+" 화면 열기 →";
         section.append(link);
       }
+      if (!data.practice) $("#practice-slot").innerHTML = practiceButton("예제로 둘러보기");
     }
     const target = document.getElementById(anchor) || $("#guide");
     if (target.id === "guide") window.scrollTo(0,0);
@@ -136,11 +141,12 @@ function render() {
   $("#export summary").innerHTML = icon("download")+"보고서 내보내기"+icon("down");
   $("#downloads").innerHTML = `<a href="/api/report${params()}">Markdown 보고서</a><a href="/api/json${params()}">JSON 분석 데이터</a>`;
   const medium = !doc ? welcome() : ({
-    docs:library, policy:policy, conflict:()=>list(findings("충돌"), true), compare:comparison,
-    impact:()=>base?list(findings("영향")):needVersion(), review:review
+    docs:library, policy:policy, conflict:()=>list(findings("충돌"), "충돌 후보", true), compare:comparison,
+    impact:()=>base?list(findings("영향"), "영향 후보"):needVersion(), review:review
   })[page]();
   main.innerHTML = `<div class="title"><div><h1>${pages[page][0]}</h1><p>${pages[page][1]}</p></div>
       <button class="primary" data-act="new">${icon("plus")}문서 등록</button></div>
+      ${data.practice?'<p class="practice">예제 문서로 연습하는 화면입니다. 여기에 등록한 문서와 기록은 서버를 끄면 지워집니다.</p>':""}
       ${doc&&page!=="docs"?contextBar():""}
       ${data.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join("")}${medium}
       <p class="disclaimer">${icon("info")}<span>분석 결과는 검토 후보이며 법률 자문이 아닙니다. 탐지되지 않은 조항도 원문에서 확인하세요.</span></p>`;
@@ -163,7 +169,7 @@ function welcome() {
   return `<section class="welcome">
     <div class="hero"><div><h2>첫 정책 문서를 등록하세요</h2>
       <p>보관 기간이 30일에서 90일로 바뀌면 어떤 업무를 다시 검토해야 할지 예제로 확인할 수 있습니다.</p>
-      <div class="hero-actions"><a class="button" href="#guide-start">가상 문서로 시작하기 ${icon("right")}</a></div></div>
+      <div class="hero-actions">${data.practice?"":practiceButton("예제로 둘러보기")}<a class="button" href="#guide-start">가상 문서로 시작하기 ${icon("right")}</a></div></div>
       <img src="/papers.svg" width="380" height="280" alt=""></div>
     <button class="drop" data-act="new" id="drop">${icon("upload")}
     <strong>파일 선택</strong><span>파일을 끌어 놓아도 됩니다. 최대 5 MB</span>
@@ -179,7 +185,7 @@ const search = placeholder => `<label class="search">${icon("search")}<input typ
 function library() {
   const latest = data.versions.filter((v,i,vs)=>vs.findIndex(t=>t.title===v.title)===i);
   return metrics([["docs","등록 문서",latest.length,"green"],["compare","전체 버전",data.versions.length,"blue"],
-    ["conflict","충돌 후보",findings("충돌").length,"amber"],["review","검토 대기",data.findings.filter(i=>i.status==="미검토").length,"purple"]])+
+    ["conflict","충돌 후보",findings("충돌").length,"red"],["review","검토 대기",data.findings.filter(i=>i.status==="미검토").length,"purple"]])+
     `<section class="box"><div class="row pad"><h2>문서 목록</h2>${search("문서명, 출처 검색")}</div>
     <table><thead><tr><th>문서명 / 출처</th><th>유형</th><th>최신 버전</th><th>시행일</th><th>조항</th><th>이력</th></tr></thead><tbody>
     ${latest.map(v=>`<tr data-row><td><button data-open="${v.id}" class="link">${icon("file")}<span>${esc(v.title)}<small>${esc(v.source)}</small></span></button></td>
@@ -194,21 +200,21 @@ function policy() {
   return `<section class="box pad"><div class="row"><h2>${esc(doc.title)} ${chip(doc.kind)}</h2>
     <a class="button" href="/api/original?doc=${selected}">${icon("download")}원본 저장</a></div>
     <p>출처 · ${linked(doc.source)}　 상위 규정 · ${esc(doc.parent || "미지정")}</p>
-    <div class="tags">${["의무","권리","금지","제한"].map(k=>chip(k+" "+facts.filter(f=>contains(f,k)).length,"green")).join("")}
-    ${chip("예외 "+facts.filter(f=>f.exception).length,"blue")}${chip("위험 후보 "+risks.length,"amber")}</div></section>
+    <div class="tags">${["의무","권리","금지","제한"].map(k=>chip(k+" "+facts.filter(f=>contains(f,k)).length,tones[k])).join("")}
+    ${chip("예외 "+facts.filter(f=>f.exception).length,tones["예외"])}${chip("위험 후보 "+risks.length,tones["위험"])}</div></section>
     <div class="row space"><h2>원문 조항 <small id="count">${doc.count}</small></h2>${search("원문, 주체, 기한 검색")}</div>
     <div class="hint">구조 규칙 · ${esc(data.methods["구조 규칙"])}</div>
     <div class="clauses">${doc.clauses.map(c=>`<article class="box pad" data-row>
-    <div class="row"><h3>${esc(c.no)} ${esc(c.no.startsWith("문단")?"":c.heading)}</h3><small>${esc(c.location)} · 문자 ${c.start}–${c.end}</small></div>
+    <div class="row"><h3>${esc(clauseTitle(c))}</h3><small>${esc(c.location)} · 문자 ${c.start}–${c.end}</small></div>
     <blockquote>${linked(c.text)}</blockquote>
-    ${c.facts.map(f=>`<div class="fact"><div class="tags">${f.modes.map(k=>chip(k,"green")).join("")}${f.exception?chip("예외","blue"):""}
+    ${c.facts.map(f=>`<div class="fact"><div class="tags">${f.modes.map(k=>chip(k,tones[k])).join("")}${f.exception?chip("예외",tones["예외"]):""}
     ${Object.entries({actor:"주체",object:"대상",action:"행위",scope:"범위",condition:"조건",deadline:"기한",approval:"승인"}).map(([k,t])=>f[k]?`<span>${t} <b>${esc(f[k])}</b></span>`:"").join("")}</div>
     <small>원문 근거　${esc(f.quote)}</small>
     ${f.markers.length?`<small>판별 표현　${f.markers.map(esc).join(" · ")}</small>`:""}</div>`).join("")}
     ${risks.filter(i=>i.evidence[0].clause===c.index).map(i=>`<button class="risk" data-item="${i.id}">${icon("conflict")}${esc(i.title)} · ${esc(i.method)} · ${i.status}${icon("right")}</button>`).join("")}</article>`).join("")}</div>${noResult}
-    <section class="box pad space"><h3>로컬 LLM 보조 분석</h3><p>${esc(data.methods["로컬 LLM"])}</p>
+    <section class="box pad space"><h3>AI 보조 분석 (로컬 LLM)</h3><p>${esc(data.methods["로컬 LLM"])}</p>
     ${doc.runs.map(r=>`<p>${date(r.created)} · ${esc(r.model)} · 인용 일치 ${r.count}건</p>`).join("")}
-    ${data.model?`<button data-act="llm">${esc(data.model)} 모델로 선택 문서 분석</button>`:"<small>사용 안 함 · 로컬 Ollama 모델을 POLICY_MODEL에 지정하면 실행할 수 있습니다.</small>"}</section>`;
+    ${data.model?`<button data-act="llm">${esc(data.model)} 모델로 선택 문서 분석</button>`:'<p>지금은 꺼져 있습니다. 이 PC에 설치한 AI 모델을 연결하면 조항 분류를 제안받을 수 있습니다. <a href="#guide-llm">연결 방법 보기</a></p>'}</section>`;
 }
 
 const evidence = r => `<button class="evidence" data-evidence="${r.doc}" data-clause="${r.clause}">
@@ -230,14 +236,14 @@ function comparison() {
       }).join("")}</div></section>`).join("") || empty("원문 차이를 찾지 못했습니다.")}`;
 }
 const related = i => i.evidence.some(r => r.doc === selected);
-function list(items, scoped=false) {
+function list(items, title, scoped=false) {
   if (!items.length) return empty("현재 분석 범위에서 검토 후보를 찾지 못했습니다.","check");
-  return `<section class="box"><div class="row pad filters"><h2>검토 후보 <small id="count">${items.length}</small></h2>
+  return `<section class="box"><div class="row pad filters"><h2>${title} <small id="count">${items.length}</small></h2>
     ${scoped?`<select id="scope" aria-label="범위"><option value="selected">선택 문서 관련</option><option value="">전체 문서</option></select>`:""}
     <select id="group" aria-label="분류"><option value="">전체 분류</option>${[...new Set(items.map(i=>i.level||i.method))].map(v=>option(v,v)).join("")}</select>
     <select id="status" aria-label="검토 상태"><option value="">전체 상태</option>${["미검토","검토 중","확정","기각"].map(v=>option(v,v)).join("")}</select>${search("문서명, 검토 항목 검색")}</div>
     <div id="items">${items.map(i=>`<button class="item" data-row data-related="${related(i)}" data-item="${i.id}" data-status="${i.status}" data-group="${esc(i.level||i.method)}">
-      <div><div class="tags">${chip(i.level||i.group,i.group==="충돌"?"amber":"blue")}<strong>${esc(i.title)}</strong><small>${i.method}</small></div>
+      <div><div class="tags">${chip(i.level||i.group,tones[i.group])}<strong>${esc(i.title)}</strong><small>${i.method}</small></div>
       <p>${esc(i.reason)}</p><small>${i.evidence.map(r=>esc(r.title+" "+r.version+" · "+r.no)).join("　↔　")}</small></div>
       ${statusChip(i.status)}${icon("right")}</button>`).join("")}</div>${noResult}</section>`;
 }
@@ -245,7 +251,7 @@ function historyRow(h) {
   return `<article class="record">${statusChip(h.status)} <b>${esc(h.reviewer)}</b> <small>${date(h.created)}</small><p>${esc(h.note)}</p></article>`;
 }
 function review() {
-  return list(data.findings)+`<h2 class="space">전체 판단 이력 · ${data.history.length}건</h2>
+  return list(data.findings, "검토 후보")+`<h2 class="space">전체 판단 이력 · ${data.history.length}건</h2>
     ${[...data.history].reverse().map(h=>`<details class="box pad"><summary>${statusChip(h.status)} ${esc(h.snapshot.title)} · ${esc(h.reviewer)} · ${date(h.created)}</summary>
       <p>${esc(h.note)}</p>${h.snapshot.evidence.map(evidence).join("")}</details>`).join("")}`;
 }
@@ -258,7 +264,7 @@ function popup(title, content, wide=false) {
   modal.scrollTop = 0;
 }
 function detail(i) {
-  popup(i.title, `<div class="tags">${statusChip(i.status)}${chip(i.method)}${chip(i.group+" 후보")}</div>
+  popup(i.title, `<div class="tags">${statusChip(i.status)}${chip(i.method)}${chip(i.group+" 후보",tones[i.group])}</div>
     <h3>${i.method==="로컬 LLM"?"AI 추론":"검토 이유"}</h3><p>${esc(i.reason)}</p><small>${esc(i.limit)}</small>
     <h3>원문 근거</h3>${i.evidence.map(evidence).join("")}
     ${i.law_ids.length?`<h3>법 기준 대조</h3><small>기존 기준표의 기록으로 현행성 및 적용 관할을 별도로 확인하세요.</small>`:""}
@@ -354,6 +360,13 @@ document.addEventListener("click", async e=>{
     if (a.act==="retry") { main.textContent="저장소를 불러오는 중…"; load().catch(failed); }
     if (a.act==="close") modal.close();
     if (a.act==="new") register();
+    if (a.act==="practice") {
+      const tab = window.open("about:blank");  // 응답을 기다린 뒤 열면 팝업 차단에 걸린다
+      try {
+        const {url} = await api("practice", {});
+        if (tab) tab.location = url; else location.href = url;
+      } catch (err) { tab?.close(); throw err; }
+    }
     if (a.act==="version"||a.version) register(a.version?byId(a.version):doc);
     if (a.act==="history"||a.history) history(a.history?byId(a.history):doc);
     if (a.item) detail(data.findings.find(i=>i.id===a.item));
@@ -430,6 +443,10 @@ document.addEventListener("input",e=>{
 });
 // cancel 이벤트는 Esc를 두 번 누르면 막을 수 없어 키 입력에서 막는다
 document.addEventListener("keydown",e=>{
+  if (e.key==="Escape" && !modal.open && $("#export").open) {
+    $("#export").open=false;
+    $("#export summary").focus();
+  }
   if (e.key==="Escape" && modal.open && dirty) {
     e.preventDefault();
     error(Error("입력한 내용이 있습니다. 닫으려면 닫기(×) 버튼을 눌러 주세요."));

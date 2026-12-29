@@ -43,8 +43,20 @@ ACTIONS = {
 VERBS = re.compile("|".join(f"(?P<a{i}>{rx})" for i, rx in enumerate(ACTIONS.values())), re.I)
 HEADER = re.compile(r"^(?:#+\s*)?(?:(?:제\s*\d+\s*조(?:의\d+)?|article\s+\d+)\s*(?:\([^)]+\)|【[^】]+】)?|\d+(?:\.\d+)*\.)\s*", re.I)
 SENTENCES = re.compile(r".+?(?:[.!?。;](?=\s|$)|(?=\n|$))")
-SUBJECT = re.compile(r"(?:^|[\s,①-⑳])((?:(?:모든|전체|국내|해외|계약직|정규직|유료|무료|해당|담당|개인정보|보안|업무)\s+)?[가-힣A-Za-z]{1,24})(?:은|는|이|가)(?=\s|,)")
+SUBJECT = re.compile(r"(?:^|(?<=[\s,①-⑳]))((?:(?:모든|전체|국내|해외|계약직|정규직|유료|무료|해당|담당|개인정보|보안|업무)\s+)?[가-힣A-Za-z]{1,24})(은|는|이|가)(?=\s|,)")
 EN_SUBJECT = re.compile(r"(?:^|,\s*)(?:the\s+)?([a-z ]{2,40}?)\s+(?:must|may|shall|can|cannot|is required|are required|are prohibited)\b", re.I)
+
+# 뒤에 이런 말이 오면 행위가 아니라 명사의 일부이거나 수식이다
+NOUN_USE = re.compile(r"(?:된|한|하는|되는)\s|자|팀|부서|서(?=[을를은는이가의\s])|의|과\s|와\s|수단|료|권|기간|내역|방법|목적|일(?=[을를은는이가에\s])|계약|약관|"
+                      r"을?\s*없이|\s+(?:shall|must|may|can|is|are)\b")
+GRANT = re.compile(r"[을를]\s*[받얻]|이\s*필요")
+MODAL = re.compile(r"(?:할|될)\s*수\s*(?:있|없)(?![는을도])|(?:해|하여|되어)야\s*(?:합|한|하며|하고)|(?:해|하여)서는|"
+                   r"[하되]지\s*(?:않는다|않습|못한다|못합|아니한다|마)|하도록\s*한다|[은는이가을를]?\s*(?:불가|금지|가능)")
+THING = re.compile(r"(?:기간|이용권|멤버십|서비스|이용료|구독료|요금|금액|비용|대금|수수료|약관|규정|계정|자료|정보|문서|기록|내용|책임|"
+                   r"효력|권리|의무|조건|기한|이력|콘텐츠|쿠폰|포인트|사고|문제|오류|사항|목적|범위|사유|결과|손해|경우|때|조|수|필요)$")
+AGENT = re.compile(r"(?:자|원|팀|부|부서|회사|당사|수탁사|제휴사|센터|기관|법인|고객|업체|본부|팀장|부서장)$")
+PASSIVE = re.compile(r"(?:(?<!안)(?<!안\s)(?:됩니다|된다)|되지\s*(?:않|아니|못)\S*)[\s.。]*$")
+SUBORDINATE = re.compile(r"\s*(?:\S+\s+){0,4}?\S*(?:면|경우\S*|때\S*|전까지|전에|후에?|시)(?=[\s,])")
 
 
 def match(pattern: str, text: str) -> str:
@@ -53,10 +65,11 @@ def match(pattern: str, text: str) -> str:
 
 
 def activity(sentence: str) -> tuple[str, str]:
-    verbs = list(VERBS.finditer(sentence))
-    verb = next((v for v in reversed(verbs) if not re.match(
-        r"(?:자|팀|부서|서|의|을\s*받|를\s*받|이\s*필요|을\s*얻|를\s*얻|을?\s*없이)", sentence[v.end():])), None)
-    verb = verb or (verbs[-1] if verbs else None)
+    verbs = [v for v in VERBS.finditer(sentence) if not NOUN_USE.match(sentence, v.end())]
+    done = [v for v in verbs if not GRANT.match(sentence, v.end())]
+    # 의무·권리 표현이 바로 붙은 행위가 문장의 서술어다
+    verb = next((v for v in done if MODAL.match(sentence, v.end())), None)
+    verb = verb or (done or verbs or [None])[-1]
     if verb:
         action = list(ACTIONS)[int(verb.lastgroup[1:])]
         before, after = sentence[:verb.start()], sentence[verb.end():]
@@ -71,9 +84,30 @@ def activity(sentence: str) -> tuple[str, str]:
         obj = match(r"^(?:(?:the|a|an)\s+)?[a-z]+(?:\s+(?!within|for|to|by|unless|after|before|only|in\b)[a-z]+)?", after.strip())
     if not obj:
         obj = match(r"[가-힣a-zA-Z0-9]{1,60}(?=\s*$)", before.rstrip())
-        if re.search(r"(?:은|는|이|가|에|로|만|없이|즉시|내|후|전|히|게)$", obj):
+        if re.search(r"(?:은|는|이|가|에|로|만|없이|즉시|내|후|전|히|게|의|경우|때|일간|에도|에서|까지|부터|하여|하고)$|"
+                     r"^(?:자동|별도|부분|전부|일부|추가|직접|계속|서면|무료|유료|정기|수시|상시|매월|매년|매일|매주|각각|모두|외부|내부|국내|국외|해외)$", obj):
             obj = ""
     return action, obj
+
+
+def subject(body: str) -> tuple[str, str]:
+    """(주체, 주제). 사물이나 행위를 가리키는 말은 주체가 아니라 주제로 돌려줍니다."""
+    passive = PASSIVE.search(body)
+    topic = ""
+    found = [(m.group(1), m.group(2), m.end()) for m in SUBJECT.finditer(body)]
+    for particles in ("은는", "이가"):
+        for name, particle, end in found:
+            last = name.split()[-1]
+            if particle not in particles or last[-1] in "하되있없않받같많높낮" or (len(last) == 1 and last not in "갑을"):
+                continue
+            if particles == "이가" and SUBORDINATE.match(body, end):
+                continue
+            activity_noun = any(v.end() == len(last) for v in VERBS.finditer(last))
+            if activity_noun or THING.search(last) or last in ("승인", "동의", "신청") or (passive and not AGENT.search(last)):
+                topic = topic or ("" if activity_noun or last in ("경우", "때", "책임", "동의", "신청") else name)
+                continue
+            return name, topic
+    return "", topic
 
 
 def parse(sentence: str) -> dict:
@@ -84,10 +118,12 @@ def parse(sentence: str) -> dict:
         if marker and (not modes or mode == "제한"):
             modes.append(mode)
             markers.append(marker)
-    subjects = list(SUBJECT.finditer(body)) or list(EN_SUBJECT.finditer(body))
-    actor = next((m.group(1) for m in subjects if m.group(1) not in
-                  {"경우", "승인", "동의", "책임", "자료", "내용", "신청", "수", "조", "필요", "때"}), "")
+    actor, topic = subject(body)
+    if not actor and not topic:
+        actor = next((m.group(1) for m in EN_SUBJECT.finditer(body)), "")
     action, obj = activity(body)
+    if action and not obj:
+        obj = topic
     exception = match(EXCEPTION, body)
     condition = match(r"[^,，.]{1,55}(?:경우(?:에만)?|하는 때|했을 때|발생 시|요청 시|에 한해)|(?:if|when|unless) [^,.]{1,60}", body)
     approval = match(APPROVAL, body)

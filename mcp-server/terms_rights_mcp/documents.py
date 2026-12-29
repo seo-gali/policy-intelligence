@@ -15,13 +15,17 @@ FORMATS = {".txt", ".md", ".markdown", ".html", ".htm", ".docx", ".pdf"}
 MAX_TEXT = 300_000
 
 
+class Rejected(ValueError):
+    """사용자가 고칠 수 있는 이유로 거부한 문서."""
+
+
 def _docx(data: bytes) -> list[str]:
     with ZipFile(BytesIO(data)) as archive:
         if archive.getinfo("word/document.xml").file_size > 12_000_000:
-            raise ValueError("DOCX 본문이 너무 큽니다.")
+            raise Rejected("DOCX 본문이 너무 큽니다. 문서를 나누어 등록해 주세요.")
         xml = archive.read("word/document.xml")
     if b"<!DOCTYPE" in xml.replace(b"\0", b""):  # UTF-16 본문도 검사
-        raise ValueError("지원하지 않는 DOCX입니다.")
+        raise Rejected("지원하지 않는 DOCX입니다. Word에서 다시 저장한 파일을 등록해 주세요.")
     root = ElementTree.fromstring(xml)
     return ["".join(t.text or "" if t.tag.endswith("}t") else " "
                     for t in p.iter() if t.tag.endswith(("}t", "}tab", "}br")))
@@ -32,15 +36,21 @@ def _pdf(data: bytes) -> list[str]:
     from pypdf import PdfReader
 
     reader = PdfReader(BytesIO(data), strict=False)
-    if reader.is_encrypted or len(reader.pages) > 250:
-        raise ValueError("암호화되지 않은 250쪽 이하 PDF를 사용하세요.")
+    if reader.is_encrypted:
+        raise Rejected("암호가 걸린 PDF입니다. 암호를 푼 파일을 등록해 주세요.")
+    if len(reader.pages) > 250:
+        raise Rejected("PDF가 250쪽을 넘습니다. 문서를 나누어 등록해 주세요.")
     return [page.extract_text() or "" for page in reader.pages]
 
 
 def extract(filename: str, data: bytes, charset: str = "") -> tuple[str, list[dict], list[str]]:
     ext = Path(filename).suffix.lower()
-    if ext not in FORMATS or not 0 < len(data) <= analyzer.MAX_BYTES:
-        raise ValueError("지원 형식과 크기(1~5,000,000바이트)를 확인하세요.")
+    if ext not in FORMATS:
+        raise Rejected("지원하지 않는 형식입니다. PDF, DOCX, TXT, MD, HTML 파일을 선택해 주세요.")
+    if not data:
+        raise Rejected("내용이 없는 파일입니다. 파일을 확인해 주세요.")
+    if len(data) > analyzer.MAX_BYTES:
+        raise Rejected("파일이 5 MB를 넘습니다. 문서를 나누어 등록해 주세요.")
     warnings = []
     unit = "행"
     try:
@@ -54,25 +64,31 @@ def extract(filename: str, data: bytes, charset: str = "") -> tuple[str, list[di
         else:
             raw = analyzer.decode(data, charset)
             if raw is None:
-                raise ValueError("문자 인코딩을 확인하세요. UTF-8을 권장합니다.")
+                raise Rejected("글자를 읽을 수 없습니다. 파일을 UTF-8로 저장한 뒤 다시 등록해 주세요.")
             if ext in {".html", ".htm"}:
                 raw, unit = analyzer.html_to_text(raw), "추출문 행"
             parts = raw.splitlines()
     except ImportError as exc:
-        raise ValueError("PDF를 읽으려면 pypdf를 설치하세요.") from exc
+        raise Rejected("PDF를 읽으려면 pypdf를 설치해 주세요.") from exc
+    except Rejected:
+        raise
     except Exception as exc:
-        raise ValueError("문서를 읽을 수 없습니다. 형식·암호화·인코딩을 확인하세요.") from exc
+        raise Rejected("파일을 열 수 없습니다. 손상되었거나 확장자와 실제 형식이 다를 수 있습니다. 원본을 확인해 주세요.") from exc
     parts = [p.replace("\r\n", "\n").replace("\r", "\n") for p in parts]
     text = "\n".join(parts)
-    if not text.strip() or "\x00" in text or len(text) > MAX_TEXT:
-        raise ValueError("추출문이 없거나 30만 자를 초과합니다. 스캔본은 OCR 후 등록하세요.")
+    if "\x00" in text:
+        raise Rejected("텍스트 문서가 아닙니다. 원본 파일의 형식을 확인해 주세요.")
+    if not text.strip():
+        raise Rejected("글자를 찾지 못했습니다. 스캔한 문서는 문자 인식(OCR)을 마친 파일로 등록해 주세요.")
+    if len(text) > MAX_TEXT:
+        raise Rejected("본문이 30만 자를 넘습니다. 문서를 나누어 등록해 주세요.")
     offsets, pos = [], 0
     for part in parts:
         offsets.append(pos)
         pos += len(part) + 1
     clauses = segment(text)
     if len(clauses) > 1500:
-        raise ValueError("조항 1,500개 이하로 문서를 나누세요.")
+        raise Rejected("조항이 1,500개를 넘습니다. 문서를 나누어 등록해 주세요.")
     cursor = 0
     for i, c in enumerate(clauses):
         start = text.index(c["text"], cursor)

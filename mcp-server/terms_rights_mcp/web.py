@@ -4,10 +4,13 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import sqlite3
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Lock, Thread
 from urllib.parse import parse_qs, quote, urlsplit
 
 from . import report
@@ -18,6 +21,13 @@ STATIC = {"/": ("index.html", "text/html"), "/index.html": ("index.html", "text/
           "/style.css": ("style.css", "text/css"), "/mark.svg": ("mark.svg", "image/svg+xml"),
           "/favicon.ico": ("mark.svg", "image/svg+xml"), "/papers.svg": ("papers.svg", "image/svg+xml")}
 ASSETS = Path(__file__).parent / "static"
+# 안내서의 실습 순서와 같은 이름, 버전, 시행일
+PRACTICE = [
+    ("policy-v1.md", dict(title="자료 관리 규정", kind="사내 규정", version="v1", effective="2026-01-01")),
+    ("manual.txt", dict(title="자료 매뉴얼", kind="업무 매뉴얼", version="v1", effective="2026-01-10",
+                        parent="자료 관리 규정")),
+    ("policy-v2.md", dict(title="자료 관리 규정", kind="사내 규정", version="v2", effective="2026-02-01")),
+]
 
 
 def number(value: str) -> int:
@@ -50,7 +60,9 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_port
         return (host in (f"127.0.0.1:{port}", f"localhost:{port}")
                 and self.headers.get("Origin") in (None, "http://" + host)
-                and self.headers.get("Sec-Fetch-Site") in (None, "none", "same-origin"))
+                and (self.headers.get("Sec-Fetch-Site") in (None, "none", "same-origin")
+                     # 데이터가 없는 첫 화면은 다른 포트의 화면이나 오프라인 안내서의 링크로도 열 수 있다
+                     or self.command == "GET" and self.path == "/"))
 
     def target(self) -> tuple[str, int, int]:
         url = urlsplit(self.path)
@@ -93,13 +105,17 @@ class Handler(BaseHTTPRequestHandler):
             data = store.view(doc, base)
             if path == "/api/report":
                 return self.send(report.markdown(data).encode(), "text/markdown", filename="policy-review.md")
-            return self.send(data, filename="policy-review.json" if path == "/api/json" else "")
+            if path == "/api/json":
+                return self.send(data, filename="policy-review.json")
+            return self.send(dict(data, practice=self.server.is_practice))
         self.send({"error": "경로를 찾을 수 없습니다."}, code=404)
 
     def post(self):
         body = self.body()
         store = self.server.store
         path, doc, base = self.target()
+        if path == "/api/practice":
+            return self.send({"url": self.server.open_practice()})
         if path == "/api/register":
             try:
                 data = base64.b64decode(body.get("data", ""), validate=True)
@@ -112,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/llm":
             model = os.getenv("POLICY_MODEL")
             if not model or body.get("model") != model:
-                raise ValueError("POLICY_MODEL 설정을 확인하세요.")
+                raise ValueError("모델 설정이 바뀌었습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.")
             return self.send(store.classify(doc, model))
         self.send({"error": "경로를 찾을 수 없습니다."}, code=404)
 
@@ -144,10 +160,38 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 128  # 기본값 5는 동시 요청이 몰리면 연결을 거부한다
     allow_reuse_address = os.name != "nt"  # Windows에서는 켜면 같은 포트에 서버가 둘 뜬다
 
+    def __init__(self, port: int, store: Workspace, is_practice: bool = False) -> None:
+        # 포트를 열지 못하면 부모 생성자가 server_close를 부르므로 속성을 먼저 만든다
+        self.store, self.is_practice = store, is_practice
+        self.practice, self.folder, self.lock = None, None, Lock()
+        super().__init__(("127.0.0.1", port), Handler)
+
+    def open_practice(self) -> str:
+        """예제를 등록한 임시 저장소를 별도 포트로 엽니다. 실제 저장소에는 쓰지 않습니다."""
+        if self.is_practice:
+            raise ValueError("이미 실습 화면입니다.")
+        with self.lock:
+            if not self.practice:
+                folder = TemporaryDirectory(prefix="policy-practice-", ignore_cleanup_errors=True)
+                store = Workspace(str(Path(folder.name) / "practice.sqlite3"))
+                samples = dict(re.findall(r'<a download="([^"]+)" href="data:[^"]*;base64,([^"]+)"',
+                                          (ASSETS / "index.html").read_text(encoding="utf-8")))
+                for filename, meta in PRACTICE:
+                    store.register(base64.b64decode(samples[filename]), filename, **meta)
+                self.folder, self.practice = folder, Server(0, store, is_practice=True)
+                Thread(target=self.practice.serve_forever, daemon=True).start()
+            return f"http://127.0.0.1:{self.practice.server_port}/"
+
+    def server_close(self) -> None:
+        super().server_close()
+        if self.practice:
+            self.practice.shutdown()
+            self.practice.server_close()
+            self.folder.cleanup()
+
 
 def serve(store: Workspace, port: int = 8765) -> None:
-    with Server(("127.0.0.1", port), Handler) as server:
-        server.store = store
+    with Server(port, store) as server:
         print(f"Policy Intelligence  http://127.0.0.1:{server.server_port}", flush=True)
         print(f"저장소  {store.path}", flush=True)
         try:
