@@ -3,8 +3,10 @@ from __future__ import annotations
 
 try:  # mcp >= 2.0
     from mcp.server.mcpserver import MCPServer as _Server
+    from mcp.server.mcpserver.exceptions import ToolError
 except ImportError:  # mcp 1.x
     from mcp.server.fastmcp import FastMCP as _Server
+    from mcp.server.fastmcp.exceptions import ToolError
 
 from . import analyzer
 from .laws import CATEGORIES, CHECKED_ON, laws_markdown
@@ -39,7 +41,7 @@ def analyze_terms(app_name: str = "", url: str = "", text: str = "", file_path: 
     url 이 막히면 브라우저에서 약관을 복사해 text 로 넣거나, 저장한 .txt/.html 경로를 file_path 로 넣으세요.
     """
     fetched_at, source, warning = "", "", ""
-    if text:
+    if text.strip():
         source = url or "(직접 붙여넣은 텍스트)"
     elif file_path:
         r = analyzer.read_file(file_path)
@@ -54,7 +56,9 @@ def analyze_terms(app_name: str = "", url: str = "", text: str = "", file_path: 
         text, source, fetched_at = r["text"], r["final_url"], r["fetched_at"]
         warning = r.get("warning", "")
     else:
-        return {"ok": False, "error": "url, text, file_path 중 하나가 필요합니다."}
+        return {"ok": False, "error": "url, text, file_path 중 하나에 내용을 넣어 주세요."}
+    if not text.strip():
+        return {"ok": False, "error": f"원문이 비어 있습니다: {source}", **({"warning": warning} if warning else {})}
     res = analyzer.analyze(text, source=source, app_name=app_name, fetched_at=fetched_at)
     res["ok"] = True
     if warning:
@@ -69,7 +73,12 @@ def analyze_terms(app_name: str = "", url: str = "", text: str = "", file_path: 
 @mcp.tool()
 def law_reference(category: str = "", ids: list[str] | None = None) -> list[dict]:
     """범주(예: refund_limit) 또는 기준 id(예: T9, E17)로 법 조문 기준을 돌려줍니다. 확인 출처 포함."""
-    return analyzer.law_reference(ids=ids, category=category or None)
+    if not category and not ids:
+        raise ToolError("category 또는 ids를 지정해 주세요.")
+    try:
+        return analyzer.law_reference(ids=ids, category=category or None)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
 
 
 @mcp.tool()
@@ -93,7 +102,12 @@ def analyze_policy(text: str, title: str = "정책", previous_text: str = "",
     from . import analysis, documents, rules
 
     def make_doc(idx: int, name: str, version: str, raw: str, parent: str = "") -> dict:
-        body, clauses, _ = documents.extract("input.md", raw.encode())
+        if not raw.strip():
+            raise ToolError(f"{version} 원문이 비어 있습니다.")
+        try:
+            body, clauses, _ = documents.extract("input.md", raw.encode())
+        except ValueError as exc:
+            raise ToolError(f"{version}: {exc}") from exc
         rules.enrich(clauses)
         return dict(id=idx, title=name, version=version, source="MCP 입력", text=body,
                     clauses=clauses, parent=parent)
@@ -102,7 +116,7 @@ def analyze_policy(text: str, title: str = "정책", previous_text: str = "",
     docs = [current]
     if related_text:
         if related_title == title:
-            raise ValueError("관련 문서의 이름을 구분하세요.")
+            raise ToolError("관련 문서의 이름이 정책 이름과 같습니다. related_title을 다르게 지정해 주세요.")
         docs.append(make_doc(3, related_title, "비교본", related_text, title if subordinate else ""))
     warnings = []
     old = make_doc(1, title, "이전본", previous_text) if previous_text else None

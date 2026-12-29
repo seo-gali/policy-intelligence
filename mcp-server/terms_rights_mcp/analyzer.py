@@ -9,6 +9,7 @@ import codecs
 import datetime as _dt
 import html
 import re
+import urllib.error
 import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
@@ -79,12 +80,15 @@ def fetch_url(url: str, timeout: int = 30, *, include_original: bool = False) ->
             ctype = resp.headers.get("Content-Type", "")
             body = resp.read(MAX_BYTES + 1)
             if include_original and len(body) > MAX_BYTES:
-                raise ValueError("원본 크기 제한 초과")
+                return {"ok": False, "url": url, "error": "원본이 5 MB를 넘습니다. 문서를 나누어 파일로 등록해 주세요."}
             body = body[:MAX_BYTES]
             charset = resp.headers.get_content_charset() or "utf-8"
-    except Exception as e:  # noqa: BLE001 - 사용자에게 그대로 보여줄 오류
-        return {"ok": False, "url": url, "fetched_at": fetched_at,
-                "error": f"{type(e).__name__}: {e}",
+    except Exception as e:  # noqa: BLE001 - 원래 오류도 함께 보여 준다
+        if isinstance(e, urllib.error.HTTPError):
+            error = f"페이지를 열 수 없습니다 (HTTP {e.code})."
+        else:
+            error = f"주소에 연결할 수 없습니다. 주소와 인터넷 연결을 확인해 주세요. ({type(e).__name__}: {e})"
+        return {"ok": False, "url": url, "fetched_at": fetched_at, "error": error,
                 "hint": "사이트가 자동 접속을 막았을 수 있습니다. 브라우저에서 약관을 열어 전체 복사 후 "
                         "analyze_terms(text=...) 로 넣거나, 파일로 저장해 file_path 로 넘기세요."}
     try:
@@ -223,6 +227,8 @@ def flag_clauses(clauses: list[dict], categories: list[str] | None = None) -> li
 
 def law_reference(ids: list[str] | None = None, category: str | None = None) -> list[dict]:
     if category:
+        if category not in CATEGORIES:
+            raise ValueError(f"없는 범주입니다: {category}. 사용할 수 있는 범주: {', '.join(CATEGORIES)}")
         ids = CATEGORIES[category][1]
     ids = ids or []
     out = []

@@ -31,8 +31,24 @@ def register_source(store: Workspace, file: str = "", url: str = "", **meta) -> 
                               charset=response["charset"], warning=response.get("warning", ""),
                               **{k: v for k, v in meta.items() if k != "source"})
     path = Path(file)
-    with path.open("rb") as f:
-        return store.register(f.read(analyzer.MAX_BYTES + 1), path.name, **meta)
+    try:
+        with path.open("rb") as f:
+            data = f.read(analyzer.MAX_BYTES + 1)
+    except FileNotFoundError:
+        raise ValueError(f"파일을 찾을 수 없습니다: {path}") from None
+    except OSError:
+        raise ValueError(f"파일을 읽을 수 없습니다: {path}") from None
+    return store.register(data, path.name, **meta)
+
+
+def save(path: str, text: str) -> None:
+    try:
+        with Path(path).open("x", encoding="utf-8") as f:
+            f.write(text)
+    except FileExistsError:
+        raise ValueError(f"이미 있는 파일은 덮어쓰지 않습니다: {path}. 다른 이름을 지정해 주세요.") from None
+    except OSError:
+        raise ValueError(f"저장할 수 없습니다: {path}. 폴더와 쓰기 권한을 확인해 주세요.") from None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -68,7 +84,14 @@ def main(argv: list[str] | None = None) -> int:
         store = Workspace(args.pop("db"))
         if command == "serve":
             from .web import serve
-            serve(store, args["port"])
+            port = args["port"]
+            if not 0 <= port <= 65535:
+                raise ValueError("포트는 0~65535 사이로 지정해 주세요.")
+            try:
+                serve(store, port)
+            except OSError:
+                raise ValueError(f"포트 {port}번을 열 수 없습니다. 이미 실행 중인지 확인하거나 "
+                                 "--port로 다른 번호를 지정해 주세요.") from None
             return 0
         if command == "add":
             output = dump({"id": register_source(store, **args)})
@@ -81,17 +104,16 @@ def main(argv: list[str] | None = None) -> int:
             view = store.view(args["doc"], args["base"])
             output = report.markdown(view) if command == "report" else dump(view)
         if args.get("out"):
-            with Path(args["out"]).open("x", encoding="utf-8") as f:
-                f.write(output)
+            save(args["out"], output)
         else:
             sys.stdout.reconfigure(encoding="utf-8")
             print(output)
         return 0
-    except (OSError, ValueError) as exc:
+    except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    except sqlite3.Error:
-        print("저장소에 접근할 수 없습니다. --db 파일을 확인하세요.", file=sys.stderr)
+    except (OSError, sqlite3.Error):
+        print("저장소에 접근할 수 없습니다. --db 파일을 확인해 주세요.", file=sys.stderr)
         return 1
 
 

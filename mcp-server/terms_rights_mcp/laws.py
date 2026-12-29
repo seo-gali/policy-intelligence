@@ -149,7 +149,7 @@ def ref_by_id(rid: str) -> dict:
     for r in REFS:
         if r["id"] == rid:
             return r
-    raise KeyError(rid)
+    raise ValueError(f"기준표에 없는 기준 id입니다: {rid}")
 
 
 def laws_markdown() -> str:

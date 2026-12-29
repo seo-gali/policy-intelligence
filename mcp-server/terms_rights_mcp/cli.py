@@ -27,10 +27,15 @@ def main(argv: list[str] | None = None) -> int:
     else:
         r = analyzer.read_file(a.file)
     if not r["ok"]:
-        print(json.dumps(r, ensure_ascii=False, indent=2), file=sys.stderr)
+        print(r["error"], file=sys.stderr)
+        if a.url:
+            print("브라우저에서 약관을 열어 파일로 저장한 뒤 --file로 지정할 수 있습니다.", file=sys.stderr)
         return 1
     if r.get("warning"):
         print("경고:", r["warning"], file=sys.stderr)
+    if not r["text"].strip():
+        print("원문이 비어 있습니다.", file=sys.stderr)
+        return 1
     res = analyzer.analyze(r["text"], source=r.get("final_url") or r.get("path", ""),
                            app_name=a.app, fetched_at=r.get("fetched_at", ""))
     md = analyzer.render_markdown(res)
