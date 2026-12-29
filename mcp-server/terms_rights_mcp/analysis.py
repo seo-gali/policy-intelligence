@@ -121,8 +121,9 @@ def align(old: dict, new: dict):
 
 
 def compare(old: dict, new: dict, docs: list, warnings: list) -> tuple[list, list]:
-    if old["title"] != new["title"] or old["id"] >= new["id"]:
-        raise ValueError("같은 문서에서 등록 순서대로 두 버전을 선택하세요.")
+    older = (old.get("effective", ""), old["id"]) < (new.get("effective", ""), new["id"])
+    if old["title"] != new["title"] or not older:
+        raise ValueError("같은 문서에서 시행일 순서대로 두 버전을 선택하세요.")
     changes, impacts = [], []
     related = [d for d in docs if d["title"] != old["title"]]
     by_action = defaultdict(list)

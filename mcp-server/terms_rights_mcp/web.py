@@ -149,6 +149,7 @@ def serve(store: Workspace, port: int = 8765) -> None:
     with Server(("127.0.0.1", port), Handler) as server:
         server.store = store
         print(f"Policy Intelligence  http://127.0.0.1:{server.server_port}", flush=True)
+        print(f"저장소  {store.path}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

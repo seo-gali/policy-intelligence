@@ -103,8 +103,11 @@ def fetch_url(url: str, timeout: int = 30, *, include_original: bool = False) ->
 
 
 def decode(data: bytes, charset: str = "", partial: bool = False) -> str | None:
-    """지정 인코딩, UTF-8, CP949 순으로 읽습니다. partial이면 잘린 마지막 글자를 버립니다."""
-    for codec in (charset or "utf-8-sig", "utf-8-sig", "cp949", "euc-kr"):
+    """BOM이 있는 UTF-16, 지정 인코딩, UTF-8, CP949 순으로 읽습니다. partial이면 잘린 마지막 글자를 버립니다."""
+    codecs_to_try = [charset or "utf-8-sig", "utf-8-sig", "cp949", "euc-kr"]
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        codecs_to_try.insert(0, "utf-16")
+    for codec in codecs_to_try:
         try:
             return codecs.getincrementaldecoder(codec)().decode(data, not partial).lstrip("\ufeff")
         except (UnicodeError, LookupError):

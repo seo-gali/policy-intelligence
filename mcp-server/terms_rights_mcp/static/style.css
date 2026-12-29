@@ -38,6 +38,7 @@ nav b {margin-left:auto;min-width:22px;text-align:center;font-size:11px;color:wh
 .sidefoot small {display:block}
 .live {width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;background:#1caa81;box-shadow:0 0 0 4px #e8f8f2}
 .workspace {margin-left:var(--nav);min-height:100dvh;display:flex;flex-direction:column}
+html {scroll-padding-top:64px}  /* 고정 상단 바 높이 */
 header {position:sticky;top:0;z-index:5;height:64px;display:flex;align-items:center;gap:12px;padding:0 clamp(16px,3.4vw,52px);background:#ffffffed;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 #menu,.compact-brand {display:none}
 #crumb {display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;color:var(--sub);font-size:13px}
@@ -141,6 +142,7 @@ blockquote a {text-decoration:underline;text-underline-offset:3px}
 .risk {color:#8d5410;background:#fffaf0;border-color:#f1dcb4;margin:7px 9px 0 0;font-size:13px;text-align:left}
 .cols {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .compareHead {padding:13px 24px;color:var(--sub)}
+.side {display:none;font-weight:700;color:var(--sub)}
 .summary {color:var(--accent);font-size:13px}
 .item {width:100%;justify-content:flex-start;gap:16px;text-align:left;padding:17px 22px;border:0;border-top:1px solid var(--line);border-radius:0;font-weight:400}
 .item:active {transform:none}
@@ -247,6 +249,7 @@ input::file-selector-button {border:0;border-radius:7px;padding:8px 12px;margin-
   .steps,.cols {grid-template-columns:minmax(0,1fr)}
   .steps article+article {border-left:0;border-top:1px solid var(--line)}
   .compareHead {display:none}
+  .side {display:block}
   form .cols {gap:0}
   .drop {width:calc(100% - 24px);margin:12px}
   .hero-actions>* {width:100%;justify-content:center}

@@ -61,6 +61,7 @@ def workflow(url: str, browser, width: int) -> None:
         {"name": "empty.txt", "mimeType": "text/plain", "buffer": b" "})
     modal.locator("[name=title]").fill(title)
     modal.locator("[name=version]").fill("v1")
+    modal.locator("[name=kind]").select_option("약관")
     modal.locator("[name=effective]").fill("2026-01-01")
     modal.locator(".primary").click()
     expect(modal.locator(".error")).not_to_be_empty()
@@ -174,10 +175,10 @@ def versions(url: str, browser) -> None:
         for key in ("compare", "conflict", "impact"):
             page.goto(f"{url}/#{key}")
             # 주소만 바뀌므로 선택 문서가 유지된다
-            expect(main.locator(".change, .item").first).to_be_visible()
+            expect(main.locator(".change, .item:visible").first).to_be_visible()
             fits(page, (key, width))
             page.screenshot(path=str(OUT / f"{width}-{key}.png"), full_page=True, animations="disabled")
-        main.locator(".item").first.click()
+        main.locator(".item:visible").first.click()
         expect(modal.locator(".evidence").first).to_be_visible()
         fits(page, ("detail", width))
         page.screenshot(path=str(OUT / f"{width}-popup-detail.png"), animations="disabled")

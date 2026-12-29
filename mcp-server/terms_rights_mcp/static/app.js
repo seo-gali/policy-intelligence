@@ -32,8 +32,9 @@ const chip = (v, tone="") => `<span class="chip ${tone}">${esc(v)}</span>`;
 const statusChip = v => chip(v, {"확정":"green","기각":"grey","검토 중":"blue","미검토":"amber"}[v]);
 const option = (v, label, selected) => `<option value="${esc(v)}" ${selected?"selected":""}>${esc(label)}</option>`;
 const date = s => new Date(s).toLocaleString("ko-KR");
+const noResult = `<p class="empty" id="noresult" hidden>조건에 맞는 항목이 없습니다.</p>`;
 const empty = (txt, symbol="info") => `<div class="empty">${icon(symbol)}<p>${esc(txt)}</p></div>`;
-let data, doc, page, timer, selected = 0, base = 0, revision = 0, lastPage = "docs";
+let data, doc, page, timer, dirty = false, allScope = false, selected = 0, base = 0, revision = 0, lastPage = "docs";
 const params = () => `?doc=${selected}&base=${base}`;
 const byId = id => data.versions.find(v => v.id === +id);
 const findings = group => data.findings.filter(i => i.group === group);
@@ -85,6 +86,7 @@ async function load(id=0, prev=0, destination="") {
   doc = data.document;
   selected = doc?.id || 0;
   base = data.base;
+  sessionStorage.setItem("selection", JSON.stringify([selected, base]));
   if (destination) go(destination);
   else render();
 }
@@ -129,10 +131,12 @@ function render() {
     return;
   }
   if (changed) window.scrollTo(0,0);
+  // 같은 화면을 다시 그릴 때는 검색어와 필터를 그대로 둔다
+  const kept = changed ? [] : ["query","scope","group","status"].map(id => [id, $("#"+id)?.value]);
   $("#export summary").innerHTML = icon("download")+"보고서 내보내기"+icon("down");
   $("#downloads").innerHTML = `<a href="/api/report${params()}">Markdown 보고서</a><a href="/api/json${params()}">JSON 분석 데이터</a>`;
   const medium = !doc ? welcome() : ({
-    docs:library, policy:policy, conflict:()=>list(findings("충돌")), compare:comparison,
+    docs:library, policy:policy, conflict:()=>list(findings("충돌"), true), compare:comparison,
     impact:()=>base?list(findings("영향")):needVersion(), review:review
   })[page]();
   main.innerHTML = `<div class="title"><div><h1>${pages[page][0]}</h1><p>${pages[page][1]}</p></div>
@@ -140,14 +144,19 @@ function render() {
       ${doc&&page!=="docs"?contextBar():""}
       ${data.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join("")}${medium}
       <p class="disclaimer">${icon("info")}<span>분석 결과는 검토 후보이며 법률 자문이 아닙니다. 탐지되지 않은 조항도 원문에서 확인하세요.</span></p>`;
+  for (const [id, value] of kept) {
+    const control = $("#"+id);
+    if (control && value !== undefined && (!control.options || [...control.options].some(o => o.value === value))) control.value = value;
+  }
+  if (allScope && page==="conflict") { $("#scope") && ($("#scope").value=""); allScope = false; }
   filterRows();
 }
 function contextBar() {
   const compare = ["compare","impact"].includes(page);
   return `<section class="context">
     <label>선택 문서<select id="selected">${data.versions.map(v=>option(v.id,v.title+" · "+v.version,v.id===selected)).join("")}</select></label>
-    ${compare && base?`<label>비교 기준<select id="base">${data.versions.filter(v=>v.title===doc.title&&v.id<selected).map(v=>option(v.id,v.version+" · "+v.effective,v.id===base)).join("")}</select></label>`:""}
-    <small>${["conflict","impact","review"].includes(page)?"선택본 + 다른 문서별 마지막 등록본":"시행 "+doc.effective}</small>
+    ${compare && base?`<label>비교 기준<select id="base">${data.versions.slice(data.versions.findIndex(v=>v.id===selected)+1).filter(v=>v.title===doc.title).map(v=>option(v.id,v.version+" · "+v.effective,v.id===base)).join("")}</select></label>`:""}
+    <small>${["conflict","impact","review"].includes(page)?"선택본 + 다른 문서별 최신 버전":"시행 "+doc.effective}</small>
     <button data-act="history">${icon("clock")}등록 이력</button></section>`;
 }
 function welcome() {
@@ -172,11 +181,11 @@ function library() {
   return metrics([["docs","등록 문서",latest.length,"green"],["compare","전체 버전",data.versions.length,"blue"],
     ["conflict","충돌 후보",findings("충돌").length,"amber"],["review","검토 대기",data.findings.filter(i=>i.status==="미검토").length,"purple"]])+
     `<section class="box"><div class="row pad"><h2>문서 목록</h2>${search("문서명, 출처 검색")}</div>
-    <table><thead><tr><th>문서명 / 출처</th><th>유형</th><th>마지막 등록본</th><th>시행일</th><th>조항</th><th>이력</th></tr></thead><tbody>
+    <table><thead><tr><th>문서명 / 출처</th><th>유형</th><th>최신 버전</th><th>시행일</th><th>조항</th><th>이력</th></tr></thead><tbody>
     ${latest.map(v=>`<tr data-row><td><button data-open="${v.id}" class="link">${icon("file")}<span>${esc(v.title)}<small>${esc(v.source)}</small></span></button></td>
-    <td data-label="유형">${chip(v.kind)}</td><td data-label="마지막 등록본">${esc(v.version)}</td><td data-label="시행일">${v.effective}</td><td data-label="조항">${v.count}개</td><td data-label="이력">
+    <td data-label="유형">${chip(v.kind)}</td><td data-label="최신 버전">${esc(v.version)}</td><td data-label="시행일">${v.effective}</td><td data-label="조항">${v.count}개</td><td data-label="이력">
     <button data-history="${v.id}">${icon("clock")}${data.versions.filter(t=>t.title===v.title).length}개</button></td></tr>`).join("")}
-    </tbody></table><div class="pad hint">문서명을 선택하면 조항별 근거를 확인할 수 있습니다. 버전은 등록 순으로 정렬합니다.</div></section>`;
+    </tbody></table>${noResult}<div class="pad hint">문서명을 선택하면 조항별 근거를 확인할 수 있습니다. 버전은 시행일 순으로 정렬합니다.</div></section>`;
 }
 function policy() {
   const risks = findings("위험").filter(i=>i.evidence[0].doc===selected);
@@ -187,7 +196,7 @@ function policy() {
     <p>출처 · ${linked(doc.source)}　 상위 규정 · ${esc(doc.parent || "미지정")}</p>
     <div class="tags">${["의무","권리","금지","제한"].map(k=>chip(k+" "+facts.filter(f=>contains(f,k)).length,"green")).join("")}
     ${chip("예외 "+facts.filter(f=>f.exception).length,"blue")}${chip("위험 후보 "+risks.length,"amber")}</div></section>
-    <div class="row space"><h2>원문 조항 <small>${doc.count}</small></h2>${search("원문, 주체, 기한 검색")}</div>
+    <div class="row space"><h2>원문 조항 <small id="count">${doc.count}</small></h2>${search("원문, 주체, 기한 검색")}</div>
     <div class="hint">구조 규칙 · ${esc(data.methods["구조 규칙"])}</div>
     <div class="clauses">${doc.clauses.map(c=>`<article class="box pad" data-row>
     <div class="row"><h3>${esc(c.no)} ${esc(c.no.startsWith("문단")?"":c.heading)}</h3><small>${esc(c.location)} · 문자 ${c.start}–${c.end}</small></div>
@@ -196,7 +205,7 @@ function policy() {
     ${Object.entries({actor:"주체",object:"대상",action:"행위",scope:"범위",condition:"조건",deadline:"기한",approval:"승인"}).map(([k,t])=>f[k]?`<span>${t} <b>${esc(f[k])}</b></span>`:"").join("")}</div>
     <small>원문 근거　${esc(f.quote)}</small>
     ${f.markers.length?`<small>판별 표현　${f.markers.map(esc).join(" · ")}</small>`:""}</div>`).join("")}
-    ${risks.filter(i=>i.evidence[0].clause===c.index).map(i=>`<button class="risk" data-item="${i.id}">${icon("conflict")}${esc(i.title)} · ${esc(i.method)} · ${i.status}${icon("right")}</button>`).join("")}</article>`).join("")}</div>
+    ${risks.filter(i=>i.evidence[0].clause===c.index).map(i=>`<button class="risk" data-item="${i.id}">${icon("conflict")}${esc(i.title)} · ${esc(i.method)} · ${i.status}${icon("right")}</button>`).join("")}</article>`).join("")}</div>${noResult}
     <section class="box pad space"><h3>로컬 LLM 보조 분석</h3><p>${esc(data.methods["로컬 LLM"])}</p>
     ${doc.runs.map(r=>`<p>${date(r.created)} · ${esc(r.model)} · 인용 일치 ${r.count}건</p>`).join("")}
     ${data.model?`<button data-act="llm">${esc(data.model)} 모델로 선택 문서 분석</button>`:"<small>사용 안 함 · 로컬 Ollama 모델을 POLICY_MODEL에 지정하면 실행할 수 있습니다.</small>"}</section>`;
@@ -206,7 +215,7 @@ const evidence = r => `<button class="evidence" data-evidence="${r.doc}" data-cl
   <strong>${esc(r.title)} · ${esc(r.version)} · ${esc(r.no)} ${icon("right")}</strong>
   <small>${esc(r.location)} · ${esc(r.source)}</small><blockquote>${esc(r.quote)}</blockquote></button>`;
 function needVersion() {
-  return `<section class="box pad center">${empty("선택본보다 먼저 등록한 버전이 필요합니다. 마지막 등록본을 선택하거나 새 버전을 등록하세요.","compare")}
+  return `<section class="box pad center">${empty("선택본보다 시행일이 앞선 버전이 없습니다. 비교할 버전을 등록해 주세요.","compare")}
     <button data-act="version">${icon("plus")}새 버전 등록</button></section>`;
 }
 function comparison() {
@@ -217,18 +226,20 @@ function comparison() {
     ${data.changes.map(c=>`<section class="box pad change">${chip(c.kind,{"추가":"green","삭제":"red","변경":"blue"}[c.kind])}
       <div class="cols">${["before","after"].map((key,i)=>{
         const r=c.evidence.find(r=>r.doc===(i?selected:base));
-        return `<div>${r?evidence(r):"<p>해당 조항 없음</p>"}${c[key].map(t=>`<p class="summary">${esc(t)}</p>`).join("")}</div>`;
+        return `<div><small class="side">${i?"이후 · "+esc(doc.version):"이전 · "+esc(byId(base).version)}</small>${r?evidence(r):"<p>해당 조항 없음</p>"}${c[key].map(t=>`<p class="summary">${esc(t)}</p>`).join("")}</div>`;
       }).join("")}</div></section>`).join("") || empty("원문 차이를 찾지 못했습니다.")}`;
 }
-function list(items) {
+const related = i => i.evidence.some(r => r.doc === selected);
+function list(items, scoped=false) {
   if (!items.length) return empty("현재 분석 범위에서 검토 후보를 찾지 못했습니다.","check");
   return `<section class="box"><div class="row pad filters"><h2>검토 후보 <small id="count">${items.length}</small></h2>
+    ${scoped?`<select id="scope" aria-label="범위"><option value="selected">선택 문서 관련</option><option value="">전체 문서</option></select>`:""}
     <select id="group" aria-label="분류"><option value="">전체 분류</option>${[...new Set(items.map(i=>i.level||i.method))].map(v=>option(v,v)).join("")}</select>
     <select id="status" aria-label="검토 상태"><option value="">전체 상태</option>${["미검토","검토 중","확정","기각"].map(v=>option(v,v)).join("")}</select>${search("문서명, 검토 항목 검색")}</div>
-    <div id="items">${items.map(i=>`<button class="item" data-row data-item="${i.id}" data-status="${i.status}" data-group="${esc(i.level||i.method)}">
+    <div id="items">${items.map(i=>`<button class="item" data-row data-related="${related(i)}" data-item="${i.id}" data-status="${i.status}" data-group="${esc(i.level||i.method)}">
       <div><div class="tags">${chip(i.level||i.group,i.group==="충돌"?"amber":"blue")}<strong>${esc(i.title)}</strong><small>${i.method}</small></div>
       <p>${esc(i.reason)}</p><small>${i.evidence.map(r=>esc(r.title+" "+r.version+" · "+r.no)).join("　↔　")}</small></div>
-      ${statusChip(i.status)}${icon("right")}</button>`).join("")}</div></section>`;
+      ${statusChip(i.status)}${icon("right")}</button>`).join("")}</div>${noResult}</section>`;
 }
 function historyRow(h) {
   return `<article class="record">${statusChip(h.status)} <b>${esc(h.reviewer)}</b> <small>${date(h.created)}</small><p>${esc(h.note)}</p></article>`;
@@ -242,6 +253,7 @@ function popup(title, content, wide=false) {
   modal.className = wide?"wide":"";
   modal.innerHTML = `<div class="row dialogTitle"><h2 id="dialogTitle">${esc(title)}</h2><button aria-label="닫기" data-act="close">${icon("close")}</button></div>
     <div class="dialogBody">${content}<p class="error" role="alert"></p></div>`;
+  dirty = false;
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
@@ -256,7 +268,7 @@ function detail(i) {
     <form id="decision"><h3>담당자 판단</h3><small>확정은 담당자의 검토 결과이며 법률적 효력에 대한 판단을 의미하지 않습니다.</small>
     <input type="hidden" name="id" value="${i.id}">
     <div class="cols"><label>검토 상태<select name="status">${["검토 중","확정","기각"].map(s=>option(s,s,i.status===s)).join("")}</select></label>
-    <label>담당자<input required name="reviewer" maxlength="80" placeholder="이름 또는 부서"></label></div>
+    <label>담당자<input required name="reviewer" maxlength="80" placeholder="이름 또는 부서" value="${esc(sessionStorage.getItem("reviewer"))}"></label></div>
     <label>검토 의견<textarea required name="note" rows="3" maxlength="2000" placeholder="판단 이유와 후속 조치를 기록하세요."></textarea></label>
     <button class="primary">검토 결과 저장</button></form>`,true);
 }
@@ -274,7 +286,7 @@ function register(v=null, file=null) {
     <small>최대 5 MB · 텍스트 PDF, DOCX 본문, TXT, Markdown, HTML</small>
     <label>문서명<input name="title" maxlength="120" required value="${esc(v?.title)}" ${v?"readonly":""} placeholder="예) 자료 관리 규정"></label>
     <small>같은 문서명은 버전 이력으로 묶입니다.</small>
-    <div class="cols"><label>문서 유형<select name="kind">${(v?[v.kind]:data.kinds).map(k=>option(k,k)).join("")}</select></label>
+    <div class="cols"><label>문서 유형<select name="kind" required>${v?option(v.kind,v.kind):option("","선택")+data.kinds.map(k=>option(k,k)).join("")}</select></label>
     <label>상위 규정<select name="parent">${option("","없음")}${Object.keys(data.active).filter(t=>t!==v?.title).map(t=>option(t,t,t===v?.parent)).join("")}</select></label></div>
     <div class="cols"><label>버전<input name="version" required maxlength="64" placeholder="예) 1.0"></label>
     <label>시행일<input name="effective" required type="date"></label></div>
@@ -293,14 +305,20 @@ function filterRows() {
   main.querySelectorAll("[data-row]").forEach(row=>{
     const visible = row.textContent.toLowerCase().includes(query) &&
       (!$("#status")?.value || row.dataset.status===$("#status").value) &&
-      (!$("#group")?.value || row.dataset.group===$("#group").value);
+      (!$("#group")?.value || row.dataset.group===$("#group").value) &&
+      (!$("#scope")?.value || row.dataset.related==="true");
     row.hidden=!visible;
     if (visible) count++;
   });
   if ($("#count")) $("#count").textContent=count;
+  if ($("#noresult")) $("#noresult").hidden=count>0;
 }
 function error(e) {
-  if (modal.open) $(".error").textContent=e.message;
+  if (modal.open) {
+    const box=$("#modal .error");
+    box.textContent=e.message;
+    box.scrollIntoView({block:"nearest"});
+  }
   else notify(e.message, true);
 }
 function failed(e) {
@@ -326,6 +344,7 @@ document.addEventListener("click", async e=>{
     download(file.getAttribute("href")).catch(error);
     return;
   }
+  if (e.target.closest('.metrics a[href="#conflict"]')) allScope = true;
   const el = e.target.closest("button");
   if (!el) return;
   const a = el.dataset;
@@ -386,6 +405,7 @@ document.addEventListener("submit",async e=>{
       notify("원본을 저장하고 분석을 마쳤습니다.");
     } else {
       await api("review"+params(),values);
+      sessionStorage.setItem("reviewer",values.reviewer.trim());
       modal.close();
       await load(selected,base);
       notify("검토 결과를 저장했습니다.");
@@ -395,15 +415,26 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
-  if (t.id==="selected") load(t.value).catch(error);
-  if (t.id==="base") load(selected,t.value).catch(error);
+  if (t.id==="selected") load(t.value).catch(e=>{t.value=selected; error(e);});
+  if (t.id==="base") load(selected,t.value).catch(e=>{t.value=base; error(e);});
   if (t.name==="file"&&t.files[0]) {
+    dirty=true;
     const title=$("#register [name=title]");
     if (!title.value) title.value=t.files[0].name.replace(/\.[^.]+$/,"");
   }
-  if (["group","status"].includes(t.id)) filterRows();
+  if (["scope","group","status"].includes(t.id)) filterRows();
 });
-document.addEventListener("input",e=>{if (e.target.id==="query") filterRows();});
+document.addEventListener("input",e=>{
+  if (e.target.id==="query") filterRows();
+  if (modal.contains(e.target)) dirty=true;
+});
+// cancel 이벤트는 Esc를 두 번 누르면 막을 수 없어 키 입력에서 막는다
+document.addEventListener("keydown",e=>{
+  if (e.key==="Escape" && modal.open && dirty) {
+    e.preventDefault();
+    error(Error("입력한 내용이 있습니다. 닫으려면 닫기(×) 버튼을 눌러 주세요."));
+  }
+});
 document.addEventListener("dragover",e=>{e.preventDefault(); document.body.classList.add("dragging");});
 document.addEventListener("dragleave",e=>{if (!e.relatedTarget) document.body.classList.remove("dragging");});
 document.addEventListener("drop",e=>{
@@ -414,4 +445,5 @@ document.addEventListener("drop",e=>{
 window.addEventListener("hashchange",render);
 $("#year").textContent=new Date().getFullYear();
 placeSidebar();
-load().catch(failed);
+// 저장해 둔 문서가 없어졌으면 기본 선택으로 다시 불러온다
+load(...JSON.parse(sessionStorage.getItem("selection") || "[]")).catch(()=>load()).catch(failed);

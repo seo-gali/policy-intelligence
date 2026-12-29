@@ -32,6 +32,13 @@ CREATE TABLE IF NOT EXISTS inferences (
 """
 
 
+def default_db() -> Path:
+    home = Path(__file__).resolve().parents[1]
+    if not (home / "pyproject.toml").is_file():  # 패키지로 설치한 경우
+        home = Path.home()
+    return home / ".policy-intelligence" / "workspace.sqlite3"
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -48,7 +55,7 @@ def field(value: str, name: str, maximum: int = 120, optional: bool = False) -> 
 
 class Workspace:
     def __init__(self, db: str = "") -> None:
-        self.path = Path(db or os.getenv("POLICY_DB") or ".policy-intelligence/workspace.sqlite3").resolve()
+        self.path = Path(db or os.getenv("POLICY_DB") or default_db()).resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connection() as conn:
             conn.executescript(SCHEMA)
@@ -83,7 +90,7 @@ class Workspace:
         rules.enrich(clauses)
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            latest = {r["title"]: dict(r) for r in db.execute("SELECT title,kind,parent FROM documents ORDER BY id")}
+            latest = {r["title"]: dict(r) for r in db.execute("SELECT title,kind,parent FROM documents ORDER BY effective,id")}
             if title in latest and latest[title]["kind"] != kind:
                 raise ValueError("기존 문서와 문서 종류가 다릅니다.")
             if parent and (parent not in latest or parent == title or
@@ -142,16 +149,17 @@ class Workspace:
         # 읽기만 끝내고 잠금을 푼 뒤 분석한다. 분석 중에도 등록과 검토 저장이 가능하다.
         with self.connection() as db:
             db.execute("BEGIN")
-            versions = [dict(r) for r in db.execute(f"SELECT {META} FROM documents ORDER BY id DESC")]
+            versions = [dict(r) for r in db.execute(f"SELECT {META} FROM documents ORDER BY effective DESC,id DESC")]
             active = {}
             for item in versions:
                 item["warnings"] = json.loads(item["warnings"])
                 active.setdefault(item["title"], item["id"])
             chosen = old = None
             if versions:
-                chosen = self._document(db, selected or versions[0]["id"])
+                chosen = self._document(db, selected or max(v["id"] for v in versions))
                 active[chosen["title"]] = chosen["id"]
-                previous = [v["id"] for v in versions if v["title"] == chosen["title"] and v["id"] < chosen["id"]]
+                history = [v["id"] for v in versions if v["title"] == chosen["title"]]  # 시행일 내림차순
+                previous = history[history.index(chosen["id"]) + 1:]
                 base = base or (previous[0] if previous else 0)
                 if base:
                     old = self._document(db, base)

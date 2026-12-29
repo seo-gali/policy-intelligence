@@ -5,3 +5,4 @@ __pycache__/
 .policy-intelligence/
 build/
 HANDOVER.md
+artifacts/
