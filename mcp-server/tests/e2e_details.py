@@ -79,6 +79,29 @@ def main() -> None:
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url)
 
+            # 문서가 없어도 메뉴마다 그 화면의 결과 예시가 다르게 보인다
+            seen = set()
+            for name in ("policy", "conflict", "compare", "impact", "review"):
+                page.goto(url + "#" + name)
+                expect(page.locator(".hero")).to_have_count(0)
+                expect(page.locator(".preview figure")).to_be_visible()
+                seen.add(page.inner_text(".preview"))
+                if name == "compare":  # 배지는 해당 버전 바로 아래에 있어야 한다
+                    expect(page.locator(".preview .cols > div")).to_contain_text(["권리", "금지"])
+                for width in (1280, 390):
+                    page.set_viewport_size({"width": width, "height": 800})
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+                    snap(page, f"empty-{name}-{width}.png")
+                page.set_viewport_size({"width": 1280, "height": 800})
+                with page.expect_popup() as opened:
+                    page.click(".preview [data-act=practice]")
+                expect(opened.value).to_have_url(re.compile("#" + name + "$"))
+                expect(opened.value.locator("#selected")).to_be_visible()
+                expect(opened.value.locator("#items .item:visible, .change, .clauses article").first).to_be_visible()
+                opened.value.close()
+            assert len(seen) == 5
+            page.goto(url + "#docs")
+
             # 실습 화면은 예제가 등록된 채 새 탭으로 열리고 원래 저장소에는 쓰지 않는다
             snap(page, "welcome-1280.png")
             with page.expect_popup() as opened:
@@ -125,6 +148,17 @@ def main() -> None:
             register(page, url, FIX / "policy-v1.md", "자료 관리 규정", "사내 규정", "1.0", "2025-01-01")
             register(page, url, FIX / "manual.txt", "자료 매뉴얼", "업무 매뉴얼", "1.0", "2025-01-10")
             register(page, url, FIX / "policy-v2.md", "자료 관리 규정", "사내 규정", "2.0", "2026-06-01")
+            # 불러오는 동안 다른 메뉴로 옮기면 그 화면에 남는다
+            page.goto(url + "#docs")
+            page.route("**/api/view*", lambda route: (page.wait_for_timeout(400), route.continue_()))
+            page.locator("[data-open]").filter(has_text="자료 관리 규정").click()
+            page.evaluate("location.hash = 'compare'")
+            with page.expect_response("**/api/view*"):
+                pass
+            page.wait_for_timeout(200)
+            expect(page.locator("main h1")).to_have_text("버전 비교")
+            page.unroute("**/api/view*")
+            page.goto(url + "#policy")
             red, green = (page.locator(".fact .chip", has_text=t).first for t in ("금지", "권리"))
             assert red.evaluate("e => getComputedStyle(e).color") != green.evaluate("e => getComputedStyle(e).color")
 

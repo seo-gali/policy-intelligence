@@ -83,7 +83,7 @@ function go(name) {
   else location.hash = name;
 }
 async function load(id=0, prev=0, destination="") {
-  const seq = ++revision;
+  const seq = ++revision, started = location.hash;
   const result = await api(`view?doc=${id}&base=${prev}`);
   if (seq !== revision) return;
   data = result;
@@ -91,7 +91,8 @@ async function load(id=0, prev=0, destination="") {
   selected = doc?.id || 0;
   base = data.base;
   sessionStorage.setItem("selection", JSON.stringify([selected, base]));
-  if (destination) go(destination);
+  // 불러오는 동안 다른 메뉴로 옮겼으면 그 화면을 유지한다
+  if (destination && location.hash === started) go(destination);
   else render();
 }
 function render() {
@@ -140,7 +141,7 @@ function render() {
   const kept = changed ? [] : ["query","scope","group","status"].map(id => [id, $("#"+id)?.value]);
   $("#export summary").innerHTML = icon("download")+"보고서 내보내기"+icon("down");
   $("#downloads").innerHTML = `<a href="/api/report${params()}">Markdown 보고서</a><a href="/api/json${params()}">JSON 분석 데이터</a>`;
-  const medium = !doc ? welcome() : ({
+  const medium = !doc ? (page==="docs" ? welcome() : preview(page)) : ({
     docs:library, policy:policy, conflict:()=>list(findings("충돌"), "충돌 후보", true), compare:comparison,
     impact:()=>base?list(findings("영향"), "영향 후보"):needVersion(), review:review
   })[page]();
@@ -177,6 +178,36 @@ function welcome() {
     <div class="steps">${[["policy","조항별 분석","주체와 기한, 승인 조건을 원문에서 확인합니다."],
       ["conflict","규정 간 대조","상반된 의무와 예외의 적용 범위를 비교합니다."],
       ["compare","개정 영향 추적","버전별 변경과 연결된 업무를 검토합니다."]].map(([s,t,p])=>`<article>${icon(s)}<h3>${t}</h3><p>${p}</p></article>`).join("")}</div></section>`;
+}
+// 문서가 없을 때 화면마다 어떤 결과가 나오는지 보여 준다. 내용은 실습 예제의 실제 분석 결과와 같다
+const sample = (title, text) => `<div class="sample"><strong>${title}</strong><blockquote>${text}</blockquote></div>`;
+const keep90 = () => sample("자료 관리 규정 · v2 · 제1조","담당자는 접속기록을 90일간 보관해야 한다.");
+const erase45 = () => sample("자료 매뉴얼 · v1 · 제7조","담당자는 접속기록을 45일 이내 삭제해야 한다.");
+const previews = {
+  policy:["조항마다 누가 무엇을 언제까지 하는지 정리합니다","문서 1개를 등록하면 표시됩니다.", () => `
+    <h3>제3조 예외</h3><blockquote>직원은 팀장의 사전 승인을 받은 경우 고객자료를 반출할 수 있다.</blockquote>
+    <div class="fact tags">${chip("권리",tones["권리"])}${[["주체","직원"],["대상","고객자료"],["행위","반출"],["승인","팀장의 사전 승인"]].map(([k,v])=>`<span>${k} <b>${v}</b></span>`).join("")}</div>`],
+  conflict:["서로 어긋나는 규정을 짝지어 보여 줍니다","문서 1개는 내부 조항끼리, 2개 이상이면 문서 사이도 대조합니다.", () => `
+    <div class="tags">${chip("상하위 규정",tones["충돌"])}<strong>보관·삭제 의무 충돌</strong></div>
+    <div class="cols">${keep90()}${erase45()}</div>
+    <p>90일간 보관할 기록을 45일 안에 삭제하게 됩니다. 두 기한을 같은 날부터 세는지 확인하세요.</p>`],
+  compare:["개정 전후의 조항을 나란히 놓습니다","같은 문서명으로 버전 2개를 등록하면 표시됩니다.", () => `
+    <div class="tags">${chip("변경","blue")}<strong>제5조 열람</strong></div>
+    <div class="cols"><div>${sample("이전 · v1","회원은 거래내역을 열람할 수 <mark>있다</mark>.")}${chip("권리",tones["권리"])}</div>
+    <div>${sample("이후 · v2","회원은 거래내역을 열람할 수 <mark>없다</mark>.")}${chip("금지",tones["금지"])}</div></div>`],
+  impact:["개정으로 다시 확인할 문서를 찾습니다","버전 2개와 관련 문서 1개를 등록하면 표시됩니다.", () => `
+    <div class="flow"><div>${chip("변경","blue")}${sample("자료 관리 규정 · 제5조","거래내역 열람이 허용에서 금지로 바뀜")}</div>${icon("right")}
+    <div>${chip("직접 참조",tones["영향"])}${sample("자료 매뉴얼 · 제6조","자료 관리 규정 제5조에 따라 열람 신청을 처리한다.")}</div></div>`],
+  review:["후보마다 담당자의 판단과 이유를 남깁니다","문서를 등록하면 분석에서 나온 후보가 이곳에 모입니다.", () => `
+    ${[["충돌","보관·삭제 의무 충돌","검토 중","운영팀 · 두 기한의 기산일을 확인하고 있습니다."],
+       ["위험","모호한 표현","확정","법무팀 · ‘신속히’를 24시간 이내로 바꾸기로 했습니다."],
+       ["영향","변경 영향 · 자료 매뉴얼","미검토","담당자의 판단을 기다립니다."]].map(([g,t,s,n])=>
+      `<div class="row sampleRow"><div><div class="tags">${chip(g,tones[g])}<strong>${t}</strong></div><p>${n}</p></div>${statusChip(s)}</div>`).join("")}`]
+};
+function preview(name) {
+  const [title, need, body] = previews[name];
+  return `<section class="box preview"><div class="row pad"><div><h2>${title}</h2><p>${need}</p></div>${practiceButton("예제로 이 화면 보기")}</div>
+    <figure><figcaption>${chip("예시","purple")} 가상 문서로 만든 결과입니다.</figcaption><div class="box pad">${body()}</div></figure></section>`;
 }
 function metrics(entries) {
   return `<div class="metrics">${entries.map(([key,title,count,tone])=>`<a href="#${key}"><span class="tile ${tone}">${icon(key)}</span><div>${title}<strong>${count}</strong></div></a>`).join("")}</div>`;
@@ -364,7 +395,8 @@ document.addEventListener("click", async e=>{
       const tab = window.open("about:blank");  // 응답을 기다린 뒤 열면 팝업 차단에 걸린다
       try {
         const {url} = await api("practice", {});
-        if (tab) tab.location = url; else location.href = url;
+        const target = url + (page==="guide" ? "" : "#"+page);
+        if (tab) tab.location = target; else location.href = target;
       } catch (err) { tab?.close(); throw err; }
     }
     if (a.act==="version"||a.version) register(a.version?byId(a.version):doc);

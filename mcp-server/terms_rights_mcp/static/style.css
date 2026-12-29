@@ -98,6 +98,23 @@ h2 small {color:var(--accent);font-size:15px;font-weight:700}
 .steps svg[viewBox] {width:24px;height:24px;color:var(--accent);margin-bottom:8px}
 .steps p {font-size:13px}
 
+/* 문서가 없을 때의 화면별 예시 */
+.preview {overflow:hidden}
+.preview .row>div {flex:1;min-width:0}
+.preview figure {padding:22px 24px 28px;background:var(--soft);border-top:1px solid var(--line)}
+.preview figcaption {margin-bottom:10px;font-size:13px;color:var(--sub)}
+.preview figure .box {max-width:900px}
+.preview .cols {margin-top:12px}
+.preview .cols+p {margin-top:14px}
+.preview .sample+.chip {margin-top:10px}
+.sample strong {font-size:13px;color:var(--accent)}
+.sample blockquote {margin:6px 0 0}
+.sample mark {color:inherit;background:#ffe2a8;border-radius:3px;padding:0 2px}
+.flow {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:center}
+.flow .sample {margin-top:8px}
+.flow>svg[viewBox] {width:26px;height:26px;color:var(--accent)}
+.sampleRow+.sampleRow {margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
 .metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
 .metrics a {display:flex;gap:14px;align-items:center;color:var(--sub);padding:18px;min-width:0}
 .metrics a:hover {border-color:#aaa6ee;transform:translateY(-2px);box-shadow:0 12px 28px #5750d61a}
@@ -249,7 +266,12 @@ input::file-selector-button {border:0;border-radius:7px;padding:8px 12px;margin-
   h2 {font-size:16px}
   .title {flex-direction:column;gap:12px}
   .title .primary {width:100%}
-  .steps,.cols {grid-template-columns:minmax(0,1fr)}
+  .steps,.cols,.flow {grid-template-columns:minmax(0,1fr)}
+  .flow>svg {justify-self:center;transform:rotate(90deg)}
+  .preview .row>div {flex-basis:100%}
+  .preview .sampleRow>div {flex-basis:0}
+  .preview figure {padding:15px}
+  .preview [data-act=practice] {width:100%}
   .steps article+article {border-left:0;border-top:1px solid var(--line)}
   .compareHead {display:none}
   .side {display:block}
