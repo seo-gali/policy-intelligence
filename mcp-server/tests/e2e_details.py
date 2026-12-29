@@ -110,6 +110,8 @@ def main() -> None:
             practice.on("pageerror", lambda e: errors.append(str(e)))
             expect(practice.locator("tr[data-row]")).to_have_count(2)
             expect(practice.locator(".practice")).to_contain_text("서버를 끄면 지워집니다")
+            expect(practice.locator("#storage")).to_have_text("실습용 임시 저장소")
+            expect(page.locator("#storage")).to_have_text("이 PC에 원본과 이력 저장")
             snap(practice, "practice-1280.png")
             practice.goto(practice.url.split("#")[0] + "#conflict")
             expect(practice.locator("#items")).to_contain_text("보관·삭제 의무 충돌")
@@ -172,6 +174,13 @@ def main() -> None:
             for name, title in (("conflict", "충돌 후보"), ("impact", "영향 후보"), ("review", "검토 후보")):
                 page.goto(url + "#" + name)
                 expect(page.locator(".filters h2")).to_contain_text(title)
+            for width in (1280, 1010, 880, 700, 390, 320):  # 필터가 좁아져도 제목은 한 줄이다
+                page.set_viewport_size({"width": width, "height": 800})
+                for name in ("conflict", "impact", "review"):
+                    page.goto(url + "#" + name)
+                    assert page.locator(".filters h2").bounding_box()["height"] < 40, (name, width)
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (name, width)
+            page.set_viewport_size({"width": 1280, "height": 800})
             for group, tone in (("위험", "amber"), ("영향", "blue"), ("문서 간", "red")):
                 item = page.locator(".item").filter(has=page.locator(f".chip.{tone}", has_text=group)).first
                 item.click()

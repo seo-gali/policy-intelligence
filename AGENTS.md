@@ -4,7 +4,7 @@
 
 약관 속 내 권리는 한국어와 영어 약관에서 검토할 조항을 찾아 관련 법 기준과 함께 한 장짜리 초안으로 정리합니다.
 
-- `mcp-server/terms_rights_mcp/`에서 `analyzer.py`는 조항 분리와 키워드 탐지, `laws.py`는 법 기준과 범주 연결을 담당합니다. `cli.py`와 `server.py`는 같은 분석기를 호출합니다. 정책 워크스페이스는 `documents.py`(추출), `rules.py`·`analysis.py`(분석), `workspace.py`(저장), `web.py`·`static/`(화면), `policy_cli.py`로 나뉩니다. 루트의 `index.html`은 프로젝트 소개, `guide.html`, `README.html`, `mcp-server/POLICY.html`은 생성 파일입니다.
+- `mcp-server/terms_rights_mcp/`에서 `analyzer.py`는 조항 분리와 키워드 탐지, `laws.py`는 법 기준과 범주 연결을 담당합니다. `cli.py`와 `server.py`는 같은 분석기를 호출합니다. 정책 워크스페이스는 `documents.py`(추출), `rules.py`·`analysis.py`(분석), `workspace.py`(저장), `web.py`·`static/`(화면), `policy_cli.py`로 나뉩니다. 루트의 `index.html`은 프로젝트 소개, `guide.html`, `README.html`, `mcp-server/POLICY.html`, `mcp-server/TERMS.html`은 생성 파일입니다. `docs/images/`의 화면은 `scripts/capture_readme.py`로 찍습니다.
 - `mcp-server/tests/`에는 기존 테스트와 두 언어의 샘플 약관이 있습니다.
 - `skill/terms-rights/`에는 작업 절차, 법 기준표(`references/laws.md`), 요약 양식(`templates/one-page.md`)이 있습니다. 완성 예시는 `examples/`에서 확인하고, 오프라인 안내서는 브라우저로 `guide.html`을 열어 읽으세요.
 

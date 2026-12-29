@@ -1,4 +1,4 @@
-"""README.md와 POLICY.md를 브라우저에서 읽기 좋은 HTML로 내보내기."""
+"""README.md, POLICY.md, TERMS.md를 브라우저에서 읽기 좋은 HTML로 내보내기."""
 import re
 from pathlib import Path
 from urllib.parse import quote
@@ -7,11 +7,12 @@ import markdown
 
 SERVER = Path(__file__).resolve().parents[1]
 ROOT = SERVER.parent
-SOURCES = (ROOT / "README.md", SERVER / "POLICY.md")
+SOURCES = (ROOT / "README.md", SERVER / "POLICY.md", SERVER / "TERMS.md")
 STYLE = """
 body {margin:0;background:#f6f6fb;color:#1b1d36;font:16px/1.75 "Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
 main {max-width:880px;margin:auto;padding:24px 18px 56px}
 nav {font-size:14px}
+img {display:block;max-width:100%;height:auto;border:1px solid #e4e5f0;border-radius:12px}
 a {color:#4b43c4;text-underline-offset:3px}
 h1 {font-size:clamp(25px,5vw,34px);line-height:1.35}
 h2 {font-size:22px;margin-top:36px;padding-top:18px;border-top:1px solid #e4e5f0}
@@ -61,10 +62,12 @@ def render(source: Path, icon: str) -> str:
     text = source.read_text(encoding="utf-8")
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     # HTML판이 있는 문서끼리는 HTML로 잇는다
-    body = re.sub(r'href="([^":]*?(?:README|POLICY))\.md"', r'href="\1.html"', body)
+    body = re.sub(r'href="([^":]*?(?:README|POLICY|TERMS))\.md"', r'href="\1.html"', body)
     body = re.sub(r"(?<!<pre>)<code>([^<]*)</code>", lambda m: f"<code>{keep_words(m[1])}</code>", body)
     body = re.sub(r"<pre><code[^>]*>(.*?)</code></pre>", commands, body, flags=re.S)
     body = re.sub(r"<table>.*?</table>", labelled, body, flags=re.S)
+    # 좁은 화면에서는 사진 속 글자가 작으므로 눌러서 원본을 볼 수 있게 한다
+    body = re.sub(r'(<img [^>]*src="([^"]+)"[^>]*>)', r'<a href="\2">\1</a>', body)
     title = text.split("\n", 1)[0].lstrip("# ").strip()
     home = "index.html" if source.parent == ROOT else "../index.html"
     return f"""<!doctype html>

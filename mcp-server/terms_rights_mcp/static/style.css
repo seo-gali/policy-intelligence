@@ -168,7 +168,8 @@ blockquote a {text-decoration:underline;text-underline-offset:3px}
 /* 후보가 수천 건이면 화면 밖 항목의 배치 계산을 미룬다 */
 .item {content-visibility:auto;contain-intrinsic-size:auto 110px}
 .item:last-child {border-radius:0 0 15px 15px}
-.item>div:first-child,.filters h2 {flex:1;min-width:0}
+.item>div:first-child {flex:1;min-width:0}
+.filters h2 {flex:1 0 auto;white-space:nowrap}
 .item strong {font-size:15px}
 .item p {font-size:13px}
 .empty {padding:44px 15px;text-align:center;color:var(--accent)}

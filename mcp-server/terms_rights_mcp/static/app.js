@@ -114,6 +114,7 @@ function render() {
     (k==="docs"?'<small>워크스페이스</small>':k==="policy"?'<small>정책 인텔리전스</small>':k==="review"?'<small>검토</small>':k==="guide"?'<small>도움말</small>':"") +
     `<a href="#${k}" ${k===page?'aria-current="page"':""}>${icon(k)}${title}${k==="review"&&pending?`<b>${pending}</b>`:""}</a>`).join("");
   $("#crumb").innerHTML = `<span>${data.practice?"실습 워크스페이스":"정책 워크스페이스"}</span>`+icon("right")+`<strong>${pages[page][0]}</strong>`;
+  if (data.practice) $("#storage").textContent = "실습용 임시 저장소";
   const guide = page === "guide";
   $("#export").hidden = !doc || guide;
   $("#page-help").href = guide ? "#"+lastPage : "#guide-"+page;

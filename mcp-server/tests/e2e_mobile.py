@@ -128,7 +128,7 @@ def workflow(url: str, browser, width: int) -> None:
 
     # 앱 탭에는 CSP가 남아 안내서 스타일이 막히므로 새 탭에서 연다
     static = browser.new_page(viewport={"width": width, "height": 760})
-    for name in ("README.html", "mcp-server/POLICY.html", "index.html", "guide.html", "guide-terms-rights.html", "learning-note-01.html"):
+    for name in ("README.html", "mcp-server/POLICY.html", "mcp-server/TERMS.html", "index.html", "guide.html", "guide-terms-rights.html", "learning-note-01.html"):
         # Firefox와 WebKit은 file:// 탐색을 막으므로 내용을 직접 넣는다
         static.set_content((ROOT.parent / name).read_text(encoding="utf-8"))
         assert static.title()
@@ -139,7 +139,7 @@ def workflow(url: str, browser, width: int) -> None:
             static.screenshot(path=str(OUT / f"390-{Path(name).name}.png"), animations="disabled")
     static.close()
     page.close()
-    print(f"{width}px · 메뉴, 등록 성공·실패, 연락처 링크, 보고서 저장, 404, HTML 6개 가로 넘침 확인", flush=True)
+    print(f"{width}px · 메뉴, 등록 성공·실패, 연락처 링크, 보고서 저장, 404, HTML 7개 가로 넘침 확인", flush=True)
 
 
 def versions(url: str, browser) -> None:
